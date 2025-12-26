@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>公會委託驗收小幫手 (離線版)</title>
+    
+    <!-- 引入字體 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
+    <!-- 引入 Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            /* RPG 風格配色 */
+            --bg-color: #2b1d0e;
+            --panel-bg: #f4e4bc;
+            --header-bg: #3e2723;
+            --text-color: #3e2723;
+            --border-color: #5d4037;
+            
+            /* 狀態顏色 */
+            --status-ok: #2e7d32;    /* 達成 - 深綠 */
+            --status-ok-bg: #c8e6c9;
+            --status-missing: #c62828; /* 未成 - 深紅 */
+            --status-missing-bg: #ffcdd2;
+            --status-leave: #ef6c00;   /* 告假 - 橘 */
+            --status-leave-bg: #ffe0b2;
+
+            --gold-accent: #ffb300;
+            --shadow-hard: 3px 3px 0px rgba(0,0,0,0.4);
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                linear-gradient(45deg, #3e2723 25%, transparent 25%, transparent 75%, #3e2723 75%, #3e2723),
+                linear-gradient(45deg, #3e2723 25%, transparent 25%, transparent 75%, #3e2723 75%, #3e2723);
+            background-size: 60px 60px;
+            background-position: 0 0, 30px 30px;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: var(--text-color);
+        }
+
+        /* --- 頂部導航列 --- */
+        header {
+            background: var(--header-bg);
+            color: #ffecb3;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 4px solid #1a100a;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+            z-index: 10;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-family: 'Noto Serif TC', serif;
+            text-shadow: 2px 2px 0 #000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* RPG 按鈕樣式 */
+        .rpg-btn {
+            background-color: #8d6e63;
+            border: 2px solid #1a100a;
+            color: #fff;
+            padding: 6px 16px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: var(--shadow-hard);
+            transition: transform 0.1s;
+            border-radius: 6px;
+            text-shadow: 1px 1px 0 #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: 'Noto Serif TC', serif;
+        }
+
+        .rpg-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
+        .btn-settings { background-color: #5d4037; }
+        .btn-primary { background-color: #2e7d32; }
+        .btn-add { background-color: var(--status-ok); width: 100%; margin-top: 5px;}
+
+        /* --- 委託選擇區 (Tab) --- */
+        .homework-tabs {
+            background: rgba(62, 39, 35, 0.9);
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            border-bottom: 4px solid #1a100a;
+            scrollbar-width: none;
+        }
+        
+        .tab-item {
+            padding: 8px 20px;
+            background: #5d4037;
+            color: #bdbdbd;
+            border: 2px solid #3e2723;
+            border-radius: 6px 6px 0 0;
+            white-space: nowrap;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: 'Noto Serif TC', serif;
+            transition: all 0.2s;
+            position: relative;
+            top: 2px;
+        }
+
+        .tab-item.active {
+            background: var(--panel-bg);
+            color: var(--text-color);
+            border-bottom: 2px solid var(--panel-bg);
+            top: 4px;
+            height: 42px;
+            box-shadow: 0 -2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .empty-hint { color: #bdbdbd; font-size: 0.9rem; padding: 10px; }
+
+        /* --- 主要內容區 --- */
+        .main-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* 組別區塊 */
+        .group-section {
+            background: var(--panel-bg);
+            border: 4px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 15px;
+            box-shadow: 5px 5px 15px rgba(0,0,0,0.5);
+            position: relative;
+            transition: background-color 0.2s;
+        }
+        
+        .group-section.drag-over {
+            background-color: #fff9c4;
+            border-color: var(--gold-accent);
+            border-style: dashed;
+        }
+
+        .group-header {
+            color: var(--text-color);
+            font-size: 1rem;
+            font-weight: 900;
+            margin-bottom: 12px;
+            border-bottom: 2px dashed var(--border-color);
+            padding-bottom: 5px;
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Noto Serif TC', serif;
+        }
+
+        .student-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(65px, 1fr));
+            gap: 12px;
+            min-height: 80px; 
+        }
+
+        /* 學生徽章 (Card) */
+        .student-btn {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: grab; 
+            transition: all 0.1s;
+            position: relative;
+            border: 2px solid rgba(0,0,0,0.2);
+            box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
+        }
+        
+        .student-btn:active { cursor: grabbing; }
+        .student-btn.dragging { opacity: 0.5; transform: scale(0.9); }
+
+        .student-id { font-size: 1.5rem; font-family: 'Noto Serif TC', serif; }
+        .student-status-text { font-size: 0.75rem; margin-top: 2px; font-weight: bold; }
+
+        /* 狀態樣式 */
+        .status-ok { background-color: var(--status-ok-bg); color: var(--status-ok); border-color: var(--status-ok); }
+        .status-ok::after { content: '✓'; position: absolute; top: 2px; right: 4px; font-size: 0.8rem; opacity: 0.5; }
+        .status-missing { background-color: var(--status-missing-bg); color: var(--status-missing); border-color: var(--status-missing); animation: shake 0.3s; }
+        .status-missing::after { content: '!'; position: absolute; top: 2px; right: 5px; font-size: 0.8rem; font-weight: 900; }
+        .status-leave { background-color: var(--status-leave-bg); color: var(--status-leave); border-color: var(--status-leave); }
+        .status-leave::after { content: 'zZ'; position: absolute; top: 2px; right: 4px; font-size: 0.7rem; }
+
+        @keyframes shake {
+            0% { transform: translateX(0); } 25% { transform: translateX(-3px); }
+            50% { transform: translateX(3px); } 75% { transform: translateX(-3px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* --- 底部統計列 --- */
+        .stats-bar {
+            background: #3e2723;
+            padding: 15px;
+            border-top: 4px solid #1a100a;
+            display: flex;
+            justify-content: space-around;
+            color: #ffecb3;
+            font-family: 'Noto Serif TC', serif;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0,0,0,0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .stat-count { font-weight: bold; font-size: 1.2rem; color: #fff; }
+
+        /* --- Modal 樣式 --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal-overlay.open { display: flex; }
+
+        .modal-card {
+            background: var(--panel-bg);
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            border: 6px double var(--border-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        .modal-header {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-color);
+            font-family: 'Noto Serif TC', serif;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 10px;
+        }
+
+        .modal-body { overflow-y: auto; flex: 1; padding-right: 5px; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; color: var(--text-color); }
+
+        input[type="number"], input[type="text"] {
+            width: 100%; padding: 10px;
+            border: 2px solid #8d6e63; border-radius: 6px;
+            font-size: 1rem; background: #fff8e1; color: #3e2723;
+        }
+
+        .tag-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        
+        /* 詞條樣式修正 */
+        .tag-chip {
+            background: #d7ccc8;
+            padding: 0; 
+            border-radius: 4px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: stretch; /* 讓子元素等高 */
+            border: 1px solid #a1887f;
+            cursor: pointer;
+            box-shadow: 1px 1px 0 rgba(0,0,0,0.2);
+            transition: all 0.2s;
+            overflow: hidden;
+            position: relative; 
+        }
+        
+        .tag-chip.selected {
+            background: #ffcc80;
+            color: #bf360c;
+            border: 1px solid #e64a19;
+            font-weight: bold;
+        }
+
+        /* 文字區域 */
+        .tag-text {
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+            z-index: 1;
+        }
+
+        /* 刪除按鈕 - 強力修正 */
+        .tag-delete-btn {
+            background: #ef5350;
+            color: white;
+            width: 36px; /* 加寬點擊區 */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem; 
+            font-weight: bold;
+            border-left: 1px solid rgba(0,0,0,0.1);
+            cursor: pointer;
+            z-index: 10; /* 保證在最上層 */
+            flex-shrink: 0; /* 禁止被壓縮 */
+            transition: background 0.2s;
+        }
+
+        .tag-delete-btn:hover { background: #c62828; }
+        .tag-delete-btn:active { background: #b71c1c; }
+
+        .modal-footer {
+            margin-top: 15px; text-align: right;
+            border-top: 1px solid rgba(0,0,0,0.1); padding-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><i class="fa-solid fa-scroll"></i> 公會委託驗收</h1>
+        <div class="header-controls">
+            <button class="rpg-btn btn-settings" onclick="openSettings()">
+                <i class="fa-solid fa-gear"></i> 設定
+            </button>
+        </div>
+    </header>
+
+    <!-- 委託選擇 -->
+    <div class="homework-tabs" id="homeworkTabs"></div>
+
+    <!-- 主容器 -->
+    <div class="main-container" id="mainContainer"></div>
+
+    <!-- 底部統計 -->
+    <div class="stats-bar">
+        <div class="stat-item"><i class="fa-solid fa-check" style="color:#81c784"></i> 達成: <span id="statOk" class="stat-count">0</span></div>
+        <div class="stat-item"><i class="fa-solid fa-xmark" style="color:#e57373"></i> 未成: <span id="statMissing" class="stat-count">0</span></div>
+        <div class="stat-item"><i class="fa-solid fa-bed" style="color:#ffb74d"></i> 告假: <span id="statLeave" class="stat-count">0</span></div>
+    </div>
+
+    <!-- 設定視窗 -->
+    <div id="settingsModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span>驗收項目設定</span>
+                <i class="fa-solid fa-xmark" onclick="closeSettings()" style="cursor:pointer"></i>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>公會成員總數</label>
+                    <input type="number" id="settingTotalStudents" min="1" max="100">
+                </div>
+                <div class="form-group">
+                    <label>小隊數量 (分組)</label>
+                    <input type="number" id="settingTotalGroups" min="1" max="20">
+                </div>
+                
+                <hr style="border: 0; border-top: 1px dashed #8d6e63; margin: 15px 0;">
+
+                <div class="form-group">
+                    <label>委託項目 (Loot List)</label>
+                    <div style="font-size: 0.8rem; color: #5d4037; margin-bottom: 5px;">
+                        點擊名稱以加入「今日驗收」，點擊紅色 X 移除詞條。
+                    </div>
+                    <div class="tag-container" id="settingHomeworkTags"></div>
+                    <div style="display: flex; gap: 5px; margin-top: 10px;">
+                        <input type="text" id="newHomeworkName" placeholder="輸入新項目 (如: 魔法藥水)">
+                        <button class="rpg-btn btn-add" style="width: auto" onclick="addNewHomework()">新增</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="rpg-btn btn-primary" onclick="saveSettings()">儲存設定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 自訂確認視窗 (解決 confirm 被擋問題) -->
+    <div id="confirmModal" class="modal-overlay" style="z-index: 2000;">
+        <div class="modal-card" style="max-width: 350px; height: auto;">
+            <div class="modal-header" style="border-bottom: none; padding-bottom: 0;">
+                <span style="color: #c62828;"><i class="fa-solid fa-triangle-exclamation"></i> 確認刪除</span>
+            </div>
+            <div class="modal-body" style="padding: 15px 0;">
+                <p id="confirmMessage" style="margin: 0; font-size: 1rem;">確定要永久刪除這個項目嗎？</p>
+            </div>
+            <div class="modal-footer" style="border-top: none;">
+                <button class="rpg-btn" onclick="handleConfirm(false)">取消</button>
+                <button class="rpg-btn btn-primary" style="background-color: #c62828;" onclick="handleConfirm(true)">確定刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 簡易音效 ---
+        const Sound = {
+            ctx: null,
+            init: function() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            },
+            play: function(type) {
+                this.init();
+                if (!this.ctx) return;
+                const t = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                
+                if (type === 'click') { 
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(600, t);
+                    gain.gain.setValueAtTime(0.1, t); gain.gain.linearRampToValueAtTime(0, t + 0.05);
+                    osc.start(t); osc.stop(t + 0.05);
+                } else if (type === 'drop') {
+                    osc.type = 'sine'; osc.frequency.setValueAtTime(300, t);
+                    gain.gain.setValueAtTime(0.2, t); gain.gain.exponentialRampToValueAtTime(0.01, t + 0.2);
+                    osc.start(t); osc.stop(t + 0.2);
+                }
+            }
+        };
+
+        // --- 1. 資料結構 ---
+        
+        let appSettings = {
+            totalStudents: 30,
+            groupCount: 6,
+            homeworkLibrary: ["國語習作", "數學習作", "聯絡簿", "學習單"], 
+            activeHomeworks: ["聯絡簿"],
+            studentGroups: {} 
+        };
+
+        let dailyRecords = {};
+        let currentTab = ""; 
+
+        const STORAGE_KEY_SETTINGS = "guild_loot_settings_offline";
+        const STORAGE_KEY_RECORDS = "guild_loot_records_offline_" + new Date().toISOString().split('T')[0];
+
+        // --- 2. 初始化 ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLocalData();
+            renderTabs();
+            renderMainGrid(); 
+            updateStats();
+            document.body.addEventListener('click', () => Sound.init(), { once: true });
+        });
+
+        // --- 3. 資料存取邏輯 ---
+
+        function loadLocalData() {
+            const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+            if (savedSettings) {
+                const parsed = JSON.parse(savedSettings);
+                appSettings = { ...appSettings, ...parsed };
+            }
+            ensureStudentGroups();
+            const savedRecords = localStorage.getItem(STORAGE_KEY_RECORDS);
+            if (savedRecords) {
+                dailyRecords = JSON.parse(savedRecords);
+            } else {
+                initDailyRecords();
+            }
+            if (appSettings.activeHomeworks.length > 0) {
+                currentTab = appSettings.activeHomeworks[0];
+            }
+        }
+
+        function ensureStudentGroups() {
+            if (!appSettings.studentGroups) appSettings.studentGroups = {};
+            const total = parseInt(appSettings.totalStudents);
+            const groups = parseInt(appSettings.groupCount);
+            const perGroup = Math.ceil(total / groups);
+            let changed = false;
+            for (let i = 1; i <= total; i++) {
+                if (!appSettings.studentGroups[i]) {
+                    const defaultGroup = Math.ceil(i / perGroup);
+                    appSettings.studentGroups[i] = Math.min(defaultGroup, groups);
+                    changed = true;
+                }
+            }
+            for (let key in appSettings.studentGroups) {
+                if (parseInt(key) > total) {
+                    delete appSettings.studentGroups[key];
+                    changed = true;
+                }
+            }
+            if (changed) saveData();
+        }
+
+        function initDailyRecords() {
+            appSettings.activeHomeworks.forEach(hw => {
+                if (!dailyRecords[hw]) dailyRecords[hw] = {};
+            });
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(appSettings));
+            localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(dailyRecords));
+            updateStats();
+        }
+
+        // --- 4. UI 渲染 ---
+
+        function renderTabs() {
+            const container = document.getElementById('homeworkTabs');
+            container.innerHTML = '';
+            if (appSettings.activeHomeworks.length === 0) {
+                container.innerHTML = '<div class="empty-hint">本日無委託項目</div>';
+                currentTab = "";
+                return;
+            }
+            if (!appSettings.activeHomeworks.includes(currentTab)) {
+                currentTab = appSettings.activeHomeworks[0];
+            }
+            appSettings.activeHomeworks.forEach(hw => {
+                const tab = document.createElement('div');
+                tab.className = `tab-item ${hw === currentTab ? 'active' : ''}`;
+                tab.innerText = hw;
+                tab.onclick = () => {
+                    Sound.play('click');
+                    currentTab = hw;
+                    renderTabs();
+                    renderMainGrid();
+                    updateStats();
+                };
+                container.appendChild(tab);
+            });
+        }
+
+        function renderMainGrid() {
+            const container = document.getElementById('mainContainer');
+            container.innerHTML = '';
+            const groups = parseInt(appSettings.groupCount);
+            const groupElements = {};
+            for (let g = 1; g <= groups; g++) {
+                const groupDiv = document.createElement('div');
+                groupDiv.className = 'group-section';
+                groupDiv.ondragover = (e) => { e.preventDefault(); groupDiv.classList.add('drag-over'); };
+                groupDiv.ondragleave = () => { groupDiv.classList.remove('drag-over'); };
+                groupDiv.ondrop = (e) => handleDrop(e, g);
+
+                const header = document.createElement('div');
+                header.className = 'group-header';
+                header.innerHTML = `<span>第 ${g} 小隊</span>`;
+                groupDiv.appendChild(header);
+
+                const gridDiv = document.createElement('div');
+                gridDiv.className = 'student-grid';
+                gridDiv.id = `group-grid-${g}`;
+                
+                groupDiv.appendChild(gridDiv);
+                container.appendChild(groupDiv);
+                groupElements[g] = gridDiv;
+            }
+
+            if (currentTab) {
+                const total = parseInt(appSettings.totalStudents);
+                for (let id = 1; id <= total; id++) {
+                    const groupId = appSettings.studentGroups[id] || 1; 
+                    if (groupElements[groupId]) {
+                        const btn = createStudentBtn(id);
+                        groupElements[groupId].appendChild(btn);
+                    }
+                }
+            }
+        }
+
+        function createStudentBtn(id) {
+            const btn = document.createElement('div');
+            const status = (dailyRecords[currentTab] && dailyRecords[currentTab][id]) || 0;
+            btn.className = 'student-btn';
+            btn.draggable = true;
+            btn.id = `student-${id}`;
+            btn.ondragstart = (e) => { e.dataTransfer.setData("text/plain", id); btn.classList.add('dragging'); };
+            btn.ondragend = () => { btn.classList.remove('dragging'); };
+
+            let statusClass = 'status-ok';
+            let statusText = '達成';
+            if (status === 1) { statusClass = 'status-missing'; statusText = '未成'; }
+            else if (status === 2) { statusClass = 'status-leave'; statusText = '告假'; }
+
+            btn.classList.add(statusClass);
+            btn.innerHTML = `<div class="student-id">${id}</div><div class="student-status-text">${statusText}</div>`;
+            btn.onclick = (e) => toggleStatus(id);
+            return btn;
+        }
+
+        function handleDrop(e, targetGroupId) {
+            e.preventDefault();
+            document.querySelectorAll('.group-section').forEach(el => el.classList.remove('drag-over'));
+            const studentId = e.dataTransfer.getData("text/plain");
+            if (!studentId) return;
+            const currentGroupId = appSettings.studentGroups[studentId];
+            if (currentGroupId !== targetGroupId) {
+                Sound.play('drop');
+                appSettings.studentGroups[studentId] = targetGroupId;
+                saveData();
+                renderMainGrid();
+            }
+        }
+
+        function toggleStatus(id) {
+            if (!currentTab) return;
+            Sound.play('click');
+            if (!dailyRecords[currentTab]) dailyRecords[currentTab] = {};
+            const currentStatus = dailyRecords[currentTab][id] || 0;
+            let nextStatus = (currentStatus + 1) % 3;
+            dailyRecords[currentTab][id] = nextStatus;
+            
+            const btn = document.getElementById(`student-${id}`);
+            if (btn) {
+                btn.className = 'student-btn'; btn.draggable = true;
+                let statusClass = 'status-ok', statusText = '達成';
+                if (nextStatus === 1) { statusClass = 'status-missing'; statusText = '未成'; }
+                else if (nextStatus === 2) { statusClass = 'status-leave'; statusText = '告假'; }
+                btn.classList.add(statusClass);
+                btn.querySelector('.student-status-text').innerText = statusText;
+            }
+            saveData();
+            updateStats();
+        }
+
+        function updateStats() {
+            if (!currentTab || !dailyRecords[currentTab]) {
+                document.getElementById('statOk').innerText = appSettings.totalStudents;
+                document.getElementById('statMissing').innerText = 0;
+                document.getElementById('statLeave').innerText = 0;
+                return;
+            }
+            let ok = 0, missing = 0, leave = 0;
+            const records = dailyRecords[currentTab];
+            const total = parseInt(appSettings.totalStudents);
+            for (let i = 1; i <= total; i++) {
+                const status = records[i] || 0;
+                if (status === 0) ok++;
+                else if (status === 1) missing++;
+                else if (status === 2) leave++;
+            }
+            document.getElementById('statOk').innerText = ok;
+            document.getElementById('statMissing').innerText = missing;
+            document.getElementById('statLeave').innerText = leave;
+        }
+
+        // --- 5. 設定頁面 (修復刪除按鈕) ---
+
+        // 確認視窗邏輯
+        let confirmCallback = null;
+
+        function showConfirm(message, callback) {
+            document.getElementById('confirmMessage').innerText = message;
+            confirmCallback = callback;
+            document.getElementById('confirmModal').classList.add('open');
+        }
+
+        function handleConfirm(result) {
+            document.getElementById('confirmModal').classList.remove('open');
+            if (result && confirmCallback) {
+                confirmCallback();
+            }
+            confirmCallback = null;
+        }
+
+        function openSettings() {
+            document.getElementById('settingTotalStudents').value = appSettings.totalStudents;
+            document.getElementById('settingTotalGroups').value = appSettings.groupCount;
+            renderSettingTags();
+            document.getElementById('settingsModal').classList.add('open');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('open');
+        }
+
+        function renderSettingTags() {
+            const container = document.getElementById('settingHomeworkTags');
+            container.innerHTML = '';
+            appSettings.homeworkLibrary.forEach(hw => {
+                const chip = document.createElement('div');
+                const isActive = appSettings.activeHomeworks.includes(hw);
+                chip.className = `tag-chip ${isActive ? 'selected' : ''}`;
+                
+                // 左側：文字區 (點擊選取)
+                const textSpan = document.createElement('div');
+                textSpan.className = 'tag-text';
+                textSpan.innerText = hw;
+                textSpan.onclick = () => {
+                    if (isActive) {
+                        appSettings.activeHomeworks = appSettings.activeHomeworks.filter(h => h !== hw);
+                    } else {
+                        appSettings.activeHomeworks.push(hw);
+                    }
+                    renderSettingTags();
+                };
+                
+                // 右側：刪除按鈕 (改用自訂視窗)
+                const delBtn = document.createElement('div');
+                delBtn.className = 'tag-delete-btn';
+                delBtn.innerHTML = '✕'; 
+                delBtn.title = "移除此詞條";
+                
+                delBtn.onclick = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    showConfirm(`確定要從詞庫永久移除「${hw}」嗎？`, () => {
+                        appSettings.homeworkLibrary = appSettings.homeworkLibrary.filter(h => h !== hw);
+                        appSettings.activeHomeworks = appSettings.activeHomeworks.filter(h => h !== hw);
+                        renderSettingTags();
+                    });
+                };
+
+                chip.appendChild(textSpan);
+                chip.appendChild(delBtn);
+                container.appendChild(chip);
+            });
+        }
+
+        function addNewHomework() {
+            const input = document.getElementById('newHomeworkName');
+            const val = input.value.trim();
+            if (val && !appSettings.homeworkLibrary.includes(val)) {
+                appSettings.homeworkLibrary.push(val);
+                appSettings.activeHomeworks.push(val);
+                input.value = '';
+                renderSettingTags();
+            }
+        }
+
+        function saveSettings() {
+            const newTotal = parseInt(document.getElementById('settingTotalStudents').value);
+            const newGroups = parseInt(document.getElementById('settingTotalGroups').value);
+            let needReGroup = (newTotal !== appSettings.totalStudents || newGroups !== appSettings.groupCount);
+
+            if (newTotal > 0) appSettings.totalStudents = newTotal;
+            if (newGroups > 0) appSettings.groupCount = newGroups;
+
+            if (needReGroup) ensureStudentGroups();
+
+            initDailyRecords();
+            saveData();
+            closeSettings();
+            renderTabs();
+            renderMainGrid();
+        }
+
+    </script>
+</body>
+</html>
