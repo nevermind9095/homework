@@ -1,793 +1,1671 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>公會委託驗收小幫手 (離線版)</title>
-    
-    <!-- 引入字體 -->
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
-    <!-- 引入 Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="班級作業點收系統 — 職場模擬情境，離線可用">
+<meta name="theme-color" content="#1f4e79">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="交件收發室">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>交件收發室</title>
+<style>
+/* ============================================================
+   交件收發室 — 班級作業點收系統
+   零外部依賴：不連 CDN、不載外部字體，離線可用
+   ============================================================ */
 
-    <style>
-        :root {
-            /* RPG 風格配色 */
-            --bg-color: #2b1d0e;
-            --panel-bg: #f4e4bc;
-            --header-bg: #3e2723;
-            --text-color: #3e2723;
-            --border-color: #5d4037;
-            
-            /* 狀態顏色 */
-            --status-ok: #2e7d32;    /* 達成 - 深綠 */
-            --status-ok-bg: #c8e6c9;
-            --status-missing: #c62828; /* 未成 - 深紅 */
-            --status-missing-bg: #ffcdd2;
-            --status-leave: #ef6c00;   /* 告假 - 橘 */
-            --status-leave-bg: #ffe0b2;
+:root{
+  --f-body: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC",
+            "Microsoft JhengHei", "Heiti TC", sans-serif;
+  --f-display: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC",
+               "Microsoft JhengHei", sans-serif;
+  --f-num: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
-            --gold-accent: #ffb300;
-            --shadow-hard: 3px 3px 0px rgba(0,0,0,0.4);
-            --radius: 8px;
-        }
+  --r-card: 10px;
+  --r-seat: 12px;
+  --r-pill: 999px;
+  --border-w: 1px;
+  --seat-min: 74px;
+}
 
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-        }
+/* ---------- 主題一：收發室看板 ---------- */
+:root[data-skin="dispatch"]{
+  --bg:#e9edf1; --panel:#ffffff; --inset:#f3f6f9;
+  --ink:#16202b; --ink-2:#5a6b7a; --ink-3:#8a97a3;
+  --line:#d3dae1; --line-strong:#b9c4ce;
+  --accent:#1f4e79; --accent-ink:#ffffff; --accent-soft:#e2ebf4;
+  --ok:#1a7a4c;    --ok-bg:#dcf1e6;   --ok-line:#8fcfae;
+  --away:#a85f0a;  --away-bg:#fcecd3; --away-line:#e0b167;
+  --miss:#ad2419;  --miss-bg:#fadedb; --miss-line:#e09a92;
+  --leave:#5a6b7a; --leave-bg:#e4eaef; --leave-line:#b6c2cc;
+  --idle:#8a97a3;  --idle-bg:#ffffff; --idle-line:#cdd6de;
+  --shadow:0 1px 2px rgba(22,32,43,.06), 0 6px 16px rgba(22,32,43,.07);
+  --shadow-lift:0 2px 4px rgba(22,32,43,.1), 0 12px 28px rgba(22,32,43,.14);
+  --seat-weight:700;
+}
 
-        body {
-            font-family: 'Noto Sans TC', sans-serif;
-            background-color: var(--bg-color);
-            background-image: 
-                linear-gradient(45deg, #3e2723 25%, transparent 25%, transparent 75%, #3e2723 75%, #3e2723),
-                linear-gradient(45deg, #3e2723 25%, transparent 25%, transparent 75%, #3e2723 75%, #3e2723);
-            background-size: 60px 60px;
-            background-position: 0 0, 30px 30px;
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            color: var(--text-color);
-        }
+/* ---------- 主題二：公文卷宗 ---------- */
+:root[data-skin="ledger"]{
+  --bg:#ddd2b8; --panel:#f8f2e2; --inset:#efe6cf;
+  --ink:#31281e; --ink-2:#6f6152; --ink-3:#8e8271;
+  --line:#c6b492; --line-strong:#a8916b;
+  --accent:#8c2f26; --accent-ink:#f8f2e2; --accent-soft:#eddfd6;
+  --ok:#2f6b3a;    --ok-bg:#dfe9d3;   --ok-line:#a3bb90;
+  --away:#8f550f;  --away-bg:#f2e3c2; --away-line:#cfab6d;
+  --miss:#93211c;  --miss-bg:#f0d7d1; --miss-line:#cf9a90;
+  --leave:#6b6152; --leave-bg:#e7ddc7; --leave-line:#bfae8e;
+  --idle:#8e8271;  --idle-bg:#f8f2e2; --idle-line:#cdbb99;
+  --shadow:none;
+  --shadow-lift:0 6px 18px rgba(49,40,30,.22);
+  --f-display:"Songti TC","Noto Serif TC","Source Han Serif TC","Times New Roman",serif;
+  --r-card:2px; --r-seat:2px; --r-pill:2px; --border-w:1.5px;
+  --seat-weight:700;
+}
 
-        /* --- 頂部導航列 --- */
-        header {
-            background: var(--header-bg);
-            color: #ffecb3;
-            padding: 10px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 4px solid #1a100a;
-            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
-            z-index: 10;
-        }
+/* ---------- 主題三：交易大廳 ---------- */
+:root[data-skin="floor"]{
+  --bg:#0b1015; --panel:#141c24; --inset:#1a242e;
+  --ink:#e7eef4; --ink-2:#8ea0b0; --ink-3:#647585;
+  --line:#25313d; --line-strong:#33424f;
+  --accent:#2dd4a7; --accent-ink:#06231b; --accent-soft:#12332b;
+  --ok:#33dda9;    --ok-bg:#0f2f27;   --ok-line:#1f6d57;
+  --away:#f2b53a;  --away-bg:#33280d; --away-line:#7a5f18;
+  --miss:#ff6274;  --miss-bg:#331419; --miss-line:#7d2f3a;
+  --leave:#7f8f9d; --leave-bg:#1c252d; --leave-line:#3a4854;
+  --idle:#55636f;  --idle-bg:#111a21; --idle-line:#2b3742;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 22px rgba(0,0,0,.5);
+  --shadow-lift:0 12px 34px rgba(0,0,0,.65);
+  --f-display: ui-monospace,"SF Mono","JetBrains Mono",Menlo,"PingFang TC",sans-serif;
+  --r-card:6px; --r-seat:8px;
+  --seat-weight:600;
+}
 
-        h1 {
-            margin: 0;
-            font-size: 1.3rem;
-            font-family: 'Noto Serif TC', serif;
-            text-shadow: 2px 2px 0 #000;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
 
-        /* RPG 按鈕樣式 */
-        .rpg-btn {
-            background-color: #8d6e63;
-            border: 2px solid #1a100a;
-            color: #fff;
-            padding: 6px 16px;
-            font-size: 0.95rem;
-            font-weight: bold;
-            cursor: pointer;
-            box-shadow: var(--shadow-hard);
-            transition: transform 0.1s;
-            border-radius: 6px;
-            text-shadow: 1px 1px 0 #000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            font-family: 'Noto Serif TC', serif;
-        }
+body{
+  margin:0; padding:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--f-body);
+  font-size:16px; line-height:1.5;
+  overscroll-behavior:none;
+}
 
-        .rpg-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
-        .btn-settings { background-color: #5d4037; }
-        .btn-primary { background-color: #2e7d32; }
-        .btn-add { background-color: var(--status-ok); width: 100%; margin-top: 5px;}
+#app{
+  display:flex; flex-direction:column;
+  height:100vh; height:100dvh;
+  background:var(--bg);
+}
 
-        /* --- 委託選擇區 (Tab) --- */
-        .homework-tabs {
-            background: rgba(62, 39, 35, 0.9);
-            padding: 10px;
-            display: flex;
-            gap: 10px;
-            overflow-x: auto;
-            border-bottom: 4px solid #1a100a;
-            scrollbar-width: none;
-        }
-        
-        .tab-item {
-            padding: 8px 20px;
-            background: #5d4037;
-            color: #bdbdbd;
-            border: 2px solid #3e2723;
-            border-radius: 6px 6px 0 0;
-            white-space: nowrap;
-            cursor: pointer;
-            font-weight: bold;
-            font-family: 'Noto Serif TC', serif;
-            transition: all 0.2s;
-            position: relative;
-            top: 2px;
-        }
+button{font-family:inherit; color:inherit; cursor:pointer; border:none; background:none;}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px;}
+h1,h2,h3,p{margin:0;}
 
-        .tab-item.active {
-            background: var(--panel-bg);
-            color: var(--text-color);
-            border-bottom: 2px solid var(--panel-bg);
-            top: 4px;
-            height: 42px;
-            box-shadow: 0 -2px 5px rgba(0,0,0,0.2);
-        }
-        
-        .empty-hint { color: #bdbdbd; font-size: 0.9rem; padding: 10px; }
+.num{font-family:var(--f-num); font-variant-numeric:tabular-nums;}
 
-        /* --- 主要內容區 --- */
-        .main-container {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
+/* ================= 頂部 ================= */
+.topbar{
+  flex:none;
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:10px 14px;
+  background:var(--panel);
+  border-bottom:var(--border-w) solid var(--line);
+}
+:root[data-skin="ledger"] .topbar{border-bottom:2px solid var(--line-strong);}
 
-        /* 組別區塊 */
-        .group-section {
-            background: var(--panel-bg);
-            border: 4px solid var(--border-color);
-            border-radius: var(--radius);
-            padding: 15px;
-            box-shadow: 5px 5px 15px rgba(0,0,0,0.5);
-            position: relative;
-            transition: background-color 0.2s;
-        }
-        
-        .group-section.drag-over {
-            background-color: #fff9c4;
-            border-color: var(--gold-accent);
-            border-style: dashed;
-        }
+.brand{display:flex; align-items:center; gap:11px; min-width:0;}
+.mark{
+  flex:none; width:38px; height:38px;
+  display:grid; place-items:center;
+  background:var(--accent); color:var(--accent-ink);
+  border-radius:var(--r-card);
+  font-family:var(--f-display); font-weight:700; font-size:19px;
+  letter-spacing:.02em;
+}
+.brand h1{
+  font-family:var(--f-display);
+  font-size:18px; font-weight:700; letter-spacing:.01em;
+  white-space:nowrap;
+}
+.brand .sub{font-size:12px; color:var(--ink-2); letter-spacing:.04em;}
 
-        .group-header {
-            color: var(--text-color);
-            font-size: 1rem;
-            font-weight: 900;
-            margin-bottom: 12px;
-            border-bottom: 2px dashed var(--border-color);
-            padding-bottom: 5px;
-            display: flex;
-            justify-content: space-between;
-            font-family: 'Noto Serif TC', serif;
-        }
+.topbar-actions{display:flex; gap:8px; flex:none;}
 
-        .student-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(65px, 1fr));
-            gap: 12px;
-            min-height: 80px; 
-        }
+.btn{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:9px 14px; border-radius:var(--r-card);
+  border:var(--border-w) solid var(--line-strong);
+  background:var(--inset); color:var(--ink);
+  font-size:14px; font-weight:600;
+  transition:transform .08s ease, background .15s ease;
+}
+.btn:active{transform:translateY(1px);}
+.btn-primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+.btn-quiet{background:transparent; border-color:var(--line);}
+.btn-danger{background:var(--miss-bg); color:var(--miss); border-color:var(--miss-line);}
+.btn-sm{padding:6px 10px; font-size:13px;}
 
-        /* 學生徽章 (Card) */
-        .student-btn {
-            aspect-ratio: 1;
-            border-radius: 8px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            font-size: 1.2rem;
-            font-weight: bold;
-            cursor: grab; 
-            transition: all 0.1s;
-            position: relative;
-            border: 2px solid rgba(0,0,0,0.2);
-            box-shadow: 2px 2px 0 rgba(0,0,0,0.2);
-        }
-        
-        .student-btn:active { cursor: grabbing; }
-        .student-btn.dragging { opacity: 0.5; transform: scale(0.9); }
+/* ================= 項目分頁 ================= */
+.tabs{
+  flex:none;
+  display:flex; gap:6px; align-items:stretch;
+  padding:8px 14px 0;
+  background:var(--panel);
+  border-bottom:var(--border-w) solid var(--line);
+  overflow-x:auto; scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none;}
 
-        .student-id { font-size: 1.5rem; font-family: 'Noto Serif TC', serif; }
-        .student-status-text { font-size: 0.75rem; margin-top: 2px; font-weight: bold; }
+.tab{
+  position:relative;
+  display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+  padding:8px 14px 10px;
+  border-radius:var(--r-card) var(--r-card) 0 0;
+  background:transparent; color:var(--ink-2);
+  font-size:14px; font-weight:600; white-space:nowrap;
+  border-bottom:3px solid transparent;
+}
+.tab .mini{font-size:11px; color:var(--ink-3); letter-spacing:.03em;}
+.tab[aria-selected="true"]{
+  color:var(--ink); background:var(--inset);
+  border-bottom-color:var(--accent);
+}
+.tab[aria-selected="true"] .mini{color:var(--accent);}
+.tab.done::after{
+  content:"✓"; position:absolute; top:5px; right:6px;
+  font-size:11px; color:var(--ok);
+}
 
-        /* 狀態樣式 */
-        .status-ok { background-color: var(--status-ok-bg); color: var(--status-ok); border-color: var(--status-ok); }
-        .status-ok::after { content: '✓'; position: absolute; top: 2px; right: 4px; font-size: 0.8rem; opacity: 0.5; }
-        .status-missing { background-color: var(--status-missing-bg); color: var(--status-missing); border-color: var(--status-missing); animation: shake 0.3s; }
-        .status-missing::after { content: '!'; position: absolute; top: 2px; right: 5px; font-size: 0.8rem; font-weight: 900; }
-        .status-leave { background-color: var(--status-leave-bg); color: var(--status-leave); border-color: var(--status-leave); }
-        .status-leave::after { content: 'zZ'; position: absolute; top: 2px; right: 4px; font-size: 0.7rem; }
+/* ================= 印章工具列 ================= */
+.toolbar{
+  flex:none;
+  padding:10px 14px;
+  background:var(--panel);
+  border-bottom:var(--border-w) solid var(--line);
+  display:flex; flex-direction:column; gap:10px;
+}
 
-        @keyframes shake {
-            0% { transform: translateX(0); } 25% { transform: translateX(-3px); }
-            50% { transform: translateX(3px); } 75% { transform: translateX(-3px); }
-            100% { transform: translateX(0); }
-        }
+.stamp-row{display:flex; gap:7px; overflow-x:auto; scrollbar-width:none;}
+.stamp-row::-webkit-scrollbar{display:none;}
 
-        /* --- 底部統計列 --- */
-        .stats-bar {
-            background: #3e2723;
-            padding: 15px;
-            border-top: 4px solid #1a100a;
-            display: flex;
-            justify-content: space-around;
-            color: #ffecb3;
-            font-family: 'Noto Serif TC', serif;
-        }
+.stamp{
+  flex:1 1 0; min-width:76px;
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  padding:10px 8px;
+  border-radius:var(--r-pill);
+  border:2px solid var(--line);
+  background:var(--inset);
+  color:var(--ink-2);
+  font-size:14px; font-weight:700;
+  transition:transform .08s ease;
+}
+.stamp .glyph{
+  width:22px; height:22px; flex:none;
+  display:grid; place-items:center;
+  border-radius:var(--r-pill);
+  font-size:13px; font-weight:800;
+  background:var(--line); color:var(--panel);
+}
+.stamp:active{transform:scale(.96);}
+.stamp[aria-pressed="true"]{color:var(--st); background:var(--st-bg); border-color:var(--st);}
+.stamp[aria-pressed="true"] .glyph{background:var(--st); color:var(--panel);}
+:root[data-skin="floor"] .stamp[aria-pressed="true"] .glyph{color:#0b1015;}
 
-        .stat-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(0,0,0,0.3);
-            padding: 5px 15px;
-            border-radius: 20px;
-            border: 1px solid rgba(255,255,255,0.1);
-        }
-        
-        .stat-count { font-weight: bold; font-size: 1.2rem; color: #fff; }
+.stamp[data-s="1"]{--st:var(--ok);    --st-bg:var(--ok-bg);}
+.stamp[data-s="2"]{--st:var(--away);  --st-bg:var(--away-bg);}
+.stamp[data-s="3"]{--st:var(--miss);  --st-bg:var(--miss-bg);}
+.stamp[data-s="4"]{--st:var(--leave); --st-bg:var(--leave-bg);}
+.stamp[data-s="0"]{--st:var(--ink-2); --st-bg:var(--inset);}
 
-        /* --- Modal 樣式 --- */
-        .modal-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6);
-            display: none;
-            justify-content: center;
-            align-items: center;
-            z-index: 100;
-            backdrop-filter: blur(3px);
-        }
+/* 進度 */
+.meter-wrap{display:flex; align-items:center; gap:12px;}
+.meter{
+  flex:1; height:10px; border-radius:var(--r-pill);
+  background:var(--idle-bg);
+  border:var(--border-w) solid var(--line);
+  display:flex; overflow:hidden;
+}
+.meter span{display:block; height:100%; transition:width .25s ease;}
+.meter .m-ok{background:var(--ok);}
+.meter .m-away{background:var(--away);}
+.meter .m-miss{background:var(--miss);}
+.meter .m-leave{background:var(--leave-line);}
+.meter-label{
+  flex:none; font-family:var(--f-num); font-size:13px; font-weight:700;
+  color:var(--ink-2); letter-spacing:.02em;
+}
+.meter-label b{color:var(--ink); font-size:16px;}
 
-        .modal-overlay.open { display: flex; }
+/* ================= 主板 ================= */
+main{
+  flex:1; min-height:0; overflow-y:auto;
+  padding:14px 14px 20px;
+  display:flex; flex-direction:column; gap:12px;
+  -webkit-overflow-scrolling:touch;
+}
 
-        .modal-card {
-            background: var(--panel-bg);
-            width: 90%;
-            max-width: 500px;
-            max-height: 85vh;
-            border: 6px double var(--border-color);
-            border-radius: var(--radius);
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
-        }
+.company{
+  background:var(--panel);
+  border:var(--border-w) solid var(--line);
+  border-radius:var(--r-card);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.company.complete{border-color:var(--ok-line);}
 
-        .modal-header {
-            font-size: 1.2rem;
-            font-weight: bold;
-            margin-bottom: 15px;
-            display: flex;
-            justify-content: space-between;
-            color: var(--text-color);
-            font-family: 'Noto Serif TC', serif;
-            border-bottom: 2px solid var(--border-color);
-            padding-bottom: 10px;
-        }
+.company-head{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 12px;
+  background:var(--inset);
+  border-bottom:var(--border-w) solid var(--line);
+}
+.company-name{
+  font-family:var(--f-display); font-size:15px; font-weight:700;
+  letter-spacing:.02em; flex:1; min-width:0;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.company-count{
+  font-family:var(--f-num); font-size:13px; font-weight:700; color:var(--ink-2);
+  padding:3px 9px; border-radius:var(--r-pill);
+  background:var(--panel); border:var(--border-w) solid var(--line);
+}
+.company.complete .company-count{color:var(--ok); border-color:var(--ok-line); background:var(--ok-bg);}
 
-        .modal-body { overflow-y: auto; flex: 1; padding-right: 5px; }
+.seat-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(var(--seat-min),1fr));
+  align-items:start;              /* 不要拉伸，讓正方形自己決定高度 */
+  gap:9px; padding:12px;
+}
 
-        .form-group { margin-bottom: 20px; }
-        .form-group label { display: block; margin-bottom: 8px; font-weight: bold; color: var(--text-color); }
+.seat{
+  min-height:68px; padding:8px 4px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+  border-radius:var(--r-seat);
+  border:2px solid var(--idle-line);
+  background:var(--idle-bg); color:var(--idle);
+  transition:transform .07s ease, background .12s ease, border-color .12s ease;
+  position:relative;
+}
+.seat:active{transform:scale(.93);}
+.seat .seat-no{
+  font-family:var(--f-num); font-size:24px; font-weight:var(--seat-weight);
+  line-height:1.1; letter-spacing:-.02em;
+}
+.seat .seat-tag{font-size:11px; font-weight:700; letter-spacing:.06em;}
+.seat .seat-mark{
+  position:absolute; top:4px; right:6px;
+  font-size:11px; font-weight:800; opacity:.75;
+}
 
-        input[type="number"], input[type="text"] {
-            width: 100%; padding: 10px;
-            border: 2px solid #8d6e63; border-radius: 6px;
-            font-size: 1rem; background: #fff8e1; color: #3e2723;
-        }
+.seat[data-s="0"]{border-style:dashed;}
+.seat[data-s="1"]{background:var(--ok-bg);    border-color:var(--ok-line);    color:var(--ok);}
+.seat[data-s="2"]{background:var(--away-bg);  border-color:var(--away-line);  color:var(--away);}
+.seat[data-s="3"]{background:var(--miss-bg);  border-color:var(--miss-line);  color:var(--miss);}
+.seat[data-s="4"]{background:var(--leave-bg); border-color:var(--leave-line); color:var(--leave); opacity:.72;}
 
-        .tag-container { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-        
-        /* 詞條樣式修正 */
-        .tag-chip {
-            background: #d7ccc8;
-            padding: 0; 
-            border-radius: 4px;
-            font-size: 0.9rem;
-            display: flex;
-            align-items: stretch; /* 讓子元素等高 */
-            border: 1px solid #a1887f;
-            cursor: pointer;
-            box-shadow: 1px 1px 0 rgba(0,0,0,0.2);
-            transition: all 0.2s;
-            overflow: hidden;
-            position: relative; 
-        }
-        
-        .tag-chip.selected {
-            background: #ffcc80;
-            color: #bf360c;
-            border: 1px solid #e64a19;
-            font-weight: bold;
-        }
+@keyframes pop{0%{transform:scale(1);}45%{transform:scale(1.13);}100%{transform:scale(1);}}
+.seat.just{animation:pop .22s ease;}
+@media (prefers-reduced-motion:reduce){
+  .seat.just{animation:none;}
+  .meter span{transition:none;}
+}
 
-        /* 文字區域 */
-        .tag-text {
-            padding: 8px 12px;
-            display: flex;
-            align-items: center;
-            flex-grow: 1;
-            z-index: 1;
-        }
+/* ================= 總覽 ================= */
+.panel{
+  background:var(--panel);
+  border:var(--border-w) solid var(--line);
+  border-radius:var(--r-card);
+  box-shadow:var(--shadow);
+  padding:14px;
+}
+.panel-title{
+  font-family:var(--f-display); font-size:15px; font-weight:700;
+  margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.panel-title .hint{font-family:var(--f-body); font-size:12px; font-weight:500; color:var(--ink-3);}
 
-        /* 刪除按鈕 - 強力修正 */
-        .tag-delete-btn {
-            background: #ef5350;
-            color: white;
-            width: 36px; /* 加寬點擊區 */
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1rem; 
-            font-weight: bold;
-            border-left: 1px solid rgba(0,0,0,0.1);
-            cursor: pointer;
-            z-index: 10; /* 保證在最上層 */
-            flex-shrink: 0; /* 禁止被壓縮 */
-            transition: background 0.2s;
-        }
+.ov-row{display:flex; flex-direction:column; gap:5px; padding:9px 0; border-top:var(--border-w) solid var(--line);}
+.ov-row:first-of-type{border-top:none;}
+.ov-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px;}
+.ov-name{font-size:14px; font-weight:700;}
+.ov-nums{font-family:var(--f-num); font-size:12px; color:var(--ink-2); letter-spacing:.02em;}
 
-        .tag-delete-btn:hover { background: #c62828; }
-        .tag-delete-btn:active { background: #b71c1c; }
+.debt-list{display:flex; flex-direction:column; gap:8px;}
+.debt{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 11px; border-radius:var(--r-card);
+  background:var(--inset); border:var(--border-w) solid var(--line);
+}
+.debt-no{
+  flex:none; width:34px; height:34px; display:grid; place-items:center;
+  border-radius:var(--r-seat); background:var(--panel);
+  border:2px solid var(--line-strong);
+  font-family:var(--f-num); font-size:16px; font-weight:700;
+}
+.debt-items{display:flex; flex-wrap:wrap; gap:5px;}
+.chip{
+  font-size:12px; font-weight:700; padding:3px 9px;
+  border-radius:var(--r-pill); border:var(--border-w) solid currentColor;
+}
+.chip.c-away{color:var(--away); background:var(--away-bg);}
+.chip.c-miss{color:var(--miss); background:var(--miss-bg);}
+.chip.c-idle{color:var(--ink-3); background:var(--inset);}
 
-        .modal-footer {
-            margin-top: 15px; text-align: right;
-            border-top: 1px solid rgba(0,0,0,0.1); padding-top: 15px;
-        }
-    </style>
+.empty{
+  padding:28px 16px; text-align:center; color:var(--ink-2);
+  display:flex; flex-direction:column; gap:8px; align-items:center;
+}
+.empty .big{font-family:var(--f-display); font-size:17px; font-weight:700; color:var(--ink);}
+
+/* ================= 狀態列 ================= */
+.statusbar{
+  flex:none;
+  display:flex; align-items:center; gap:10px;
+  padding:10px 14px;
+  padding-bottom:max(10px, env(safe-area-inset-bottom));
+  background:var(--panel);
+  border-top:var(--border-w) solid var(--line);
+}
+.tallies{display:flex; gap:6px; flex:1; min-width:0; overflow-x:auto; scrollbar-width:none;}
+.tallies::-webkit-scrollbar{display:none;}
+.tally{
+  display:flex; align-items:center; gap:5px; flex:none;
+  padding:5px 10px; border-radius:var(--r-pill);
+  border:var(--border-w) solid var(--line);
+  background:var(--inset);
+  font-size:12px; font-weight:700; color:var(--ink-2);
+}
+.tally b{font-family:var(--f-num); font-size:15px;}
+.tally[data-s="1"]{color:var(--ok); background:var(--ok-bg); border-color:var(--ok-line);}
+.tally[data-s="2"]{color:var(--away); background:var(--away-bg); border-color:var(--away-line);}
+.tally[data-s="3"]{color:var(--miss); background:var(--miss-bg); border-color:var(--miss-line);}
+
+.verdict{
+  flex:none; display:flex; align-items:center; gap:7px;
+  font-size:13px; font-weight:700; color:var(--ink-2);
+  padding:6px 12px; border-radius:var(--r-pill);
+  border:var(--border-w) solid var(--line); background:var(--inset);
+}
+.verdict.good{color:var(--ok); background:var(--ok-bg); border-color:var(--ok-line);}
+.verdict.wait{color:var(--away); background:var(--away-bg); border-color:var(--away-line);}
+
+/* ================= Modal ================= */
+.scrim{
+  position:fixed; inset:0; z-index:50;
+  background:rgba(8,12,16,.55);
+  display:none; align-items:center; justify-content:center;
+  padding:14px;
+}
+.scrim.open{display:flex;}
+.sheet{
+  width:100%; max-width:560px; max-height:88vh;
+  display:flex; flex-direction:column;
+  background:var(--panel); color:var(--ink);
+  border:var(--border-w) solid var(--line-strong);
+  border-radius:var(--r-card);
+  box-shadow:var(--shadow-lift);
+  overflow:hidden;
+}
+.sheet-head{
+  flex:none; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:13px 16px; border-bottom:var(--border-w) solid var(--line);
+  background:var(--inset);
+}
+.sheet-head h2{font-family:var(--f-display); font-size:16px; font-weight:700;}
+.sheet-body{flex:1; min-height:0; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:20px;}
+.sheet-foot{
+  flex:none; display:flex; gap:8px; justify-content:flex-end;
+  padding:12px 16px; border-top:var(--border-w) solid var(--line); background:var(--inset);
+}
+
+.field{display:flex; flex-direction:column; gap:7px;}
+.field > label{font-size:13px; font-weight:700; letter-spacing:.02em;}
+.field .note{font-size:12px; color:var(--ink-2); line-height:1.5;}
+
+input[type="text"], input[type="number"], textarea, select{
+  width:100%; padding:10px 12px;
+  border:var(--border-w) solid var(--line-strong);
+  border-radius:var(--r-card);
+  background:var(--inset); color:var(--ink);
+  font-family:inherit; font-size:15px;
+}
+textarea{font-family:var(--f-num); font-size:12px; min-height:110px; resize:vertical;}
+input[type="number"]{font-family:var(--f-num);}
+
+.sec{display:flex; flex-direction:column; gap:12px;}
+.sec > h3{
+  font-family:var(--f-display); font-size:13px; font-weight:700;
+  letter-spacing:.1em; color:var(--ink-2);
+  padding-bottom:7px; border-bottom:var(--border-w) solid var(--line);
+}
+
+.row2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+.inline{display:flex; gap:8px; align-items:center;}
+.inline > input{flex:1;}
+
+.item-list{display:flex; flex-direction:column; gap:7px;}
+.item{
+  display:flex; align-items:center; gap:2px;
+  border:var(--border-w) solid var(--line);
+  border-radius:var(--r-card); background:var(--inset);
+  overflow:hidden;
+}
+.item.on{border-color:var(--accent); background:var(--accent-soft);}
+.item-toggle{
+  flex:1; display:flex; align-items:center; gap:10px;
+  padding:11px 12px; text-align:left; font-size:15px; font-weight:600;
+}
+.item-box{
+  flex:none; width:20px; height:20px; border-radius:4px;
+  border:2px solid var(--line-strong); display:grid; place-items:center;
+  font-size:12px; font-weight:800; color:transparent;
+}
+.item.on .item-box{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+.item-del{
+  flex:none; width:44px; align-self:stretch;
+  display:grid; place-items:center;
+  color:var(--ink-3); font-size:15px; font-weight:700;
+  border-left:var(--border-w) solid var(--line);
+}
+.item-del:active{background:var(--miss-bg); color:var(--miss);}
+
+.skins{display:grid; grid-template-columns:repeat(3,1fr); gap:9px;}
+.skin{
+  padding:0; border-radius:var(--r-card); overflow:hidden;
+  border:2px solid var(--line); background:var(--inset);
+  display:flex; flex-direction:column; text-align:left;
+}
+.skin[aria-pressed="true"]{border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+.skin-swatch{height:44px; display:flex;}
+.skin-swatch i{flex:1;}
+.skin-name{padding:8px 10px; font-size:12.5px; font-weight:700; line-height:1.35;}
+.skin-name em{display:block; font-style:normal; font-size:11px; color:var(--ink-3); font-weight:500;}
+
+.seatmap{display:flex; flex-direction:column; gap:10px;}
+.seatmap-co{border:var(--border-w) solid var(--line); border-radius:var(--r-card); overflow:hidden;}
+.seatmap-head{
+  display:flex; align-items:center; gap:8px;
+  padding:8px 10px; background:var(--inset);
+  border-bottom:var(--border-w) solid var(--line);
+}
+.seatmap-head input{flex:1; padding:6px 9px; font-size:14px;}
+.seatmap-head .target{
+  flex:none; padding:6px 12px; border-radius:var(--r-pill);
+  border:2px dashed var(--accent); color:var(--accent);
+  font-size:12px; font-weight:700; display:none;
+}
+.seatmap.moving .seatmap-head .target{display:block;}
+.seatmap-seats{display:flex; flex-wrap:wrap; gap:6px; padding:10px;}
+.mini-seat{
+  min-width:38px; padding:6px 8px; border-radius:var(--r-seat);
+  border:var(--border-w) solid var(--line-strong); background:var(--panel);
+  font-family:var(--f-num); font-size:14px; font-weight:700;
+}
+.mini-seat[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+.move-hint{
+  padding:9px 12px; border-radius:var(--r-card);
+  background:var(--accent-soft); color:var(--accent);
+  font-size:13px; font-weight:700;
+}
+
+.switch{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+.toggle{
+  flex:none; width:52px; height:30px; border-radius:var(--r-pill);
+  background:var(--line); border:var(--border-w) solid var(--line-strong);
+  position:relative; transition:background .15s ease;
+}
+.toggle::after{
+  content:""; position:absolute; top:2px; left:2px;
+  width:22px; height:22px; border-radius:50%;
+  background:var(--panel); transition:transform .15s ease;
+}
+.toggle[aria-pressed="true"]{background:var(--accent); border-color:var(--accent);}
+.toggle[aria-pressed="true"]::after{transform:translateX(22px);}
+
+.toast{
+  position:fixed; left:50%; bottom:76px; transform:translateX(-50%) translateY(14px);
+  z-index:90; max-width:88vw;
+  padding:11px 18px; border-radius:var(--r-pill);
+  background:var(--ink); color:var(--bg);
+  font-size:14px; font-weight:700;
+  opacity:0; pointer-events:none; transition:opacity .2s ease, transform .2s ease;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+.danger-note{
+  padding:10px 12px; border-radius:var(--r-card);
+  background:var(--miss-bg); color:var(--miss);
+  border:var(--border-w) solid var(--miss-line);
+  font-size:13px; font-weight:600; line-height:1.5;
+}
+
+@media (max-width:420px){
+  :root{--seat-min:64px;}
+  .brand h1{font-size:16px;}
+  .skins{grid-template-columns:1fr;}
+  .skin-swatch{height:32px;}
+}
+/* 平板／電腦：公司並排，整班一眼看完，少捲動 */
+@media (min-width:760px){
+  :root{--seat-min:64px;}
+  main{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(360px,1fr));
+    align-content:start;
+  }
+  main > .panel{grid-column:1 / -1;}
+  main > .empty{grid-column:1 / -1;}
+}
+@media (min-width:1100px){
+  :root{--seat-min:72px;}
+  main{padding:18px 22px 26px;}
+  .topbar,.tabs,.toolbar,.statusbar{padding-left:22px; padding-right:22px;}
+}
+</style>
 </head>
 <body>
-
-    <header>
-        <h1><i class="fa-solid fa-scroll"></i> 公會委託驗收</h1>
-        <div class="header-controls">
-            <button class="rpg-btn btn-settings" onclick="openSettings()">
-                <i class="fa-solid fa-gear"></i> 設定
-            </button>
-        </div>
-    </header>
-
-    <!-- 委託選擇 -->
-    <div class="homework-tabs" id="homeworkTabs"></div>
-
-    <!-- 主容器 -->
-    <div class="main-container" id="mainContainer"></div>
-
-    <!-- 底部統計 -->
-    <div class="stats-bar">
-        <div class="stat-item"><i class="fa-solid fa-check" style="color:#81c784"></i> 達成: <span id="statOk" class="stat-count">0</span></div>
-        <div class="stat-item"><i class="fa-solid fa-xmark" style="color:#e57373"></i> 未成: <span id="statMissing" class="stat-count">0</span></div>
-        <div class="stat-item"><i class="fa-solid fa-bed" style="color:#ffb74d"></i> 告假: <span id="statLeave" class="stat-count">0</span></div>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark">收</div>
+      <div>
+        <h1>交件收發室</h1>
+        <p class="sub" id="dateLabel">—</p>
+      </div>
     </div>
-
-    <!-- 設定視窗 -->
-    <div id="settingsModal" class="modal-overlay">
-        <div class="modal-card">
-            <div class="modal-header">
-                <span>驗收項目設定</span>
-                <i class="fa-solid fa-xmark" onclick="closeSettings()" style="cursor:pointer"></i>
-            </div>
-            <div class="modal-body">
-                <div class="form-group">
-                    <label>公會成員總數</label>
-                    <input type="number" id="settingTotalStudents" min="1" max="100">
-                </div>
-                <div class="form-group">
-                    <label>小隊數量 (分組)</label>
-                    <input type="number" id="settingTotalGroups" min="1" max="20">
-                </div>
-                
-                <hr style="border: 0; border-top: 1px dashed #8d6e63; margin: 15px 0;">
-
-                <div class="form-group">
-                    <label>委託項目 (Loot List)</label>
-                    <div style="font-size: 0.8rem; color: #5d4037; margin-bottom: 5px;">
-                        點擊名稱以加入「今日驗收」，點擊紅色 X 移除詞條。
-                    </div>
-                    <div class="tag-container" id="settingHomeworkTags"></div>
-                    <div style="display: flex; gap: 5px; margin-top: 10px;">
-                        <input type="text" id="newHomeworkName" placeholder="輸入新項目 (如: 魔法藥水)">
-                        <button class="rpg-btn btn-add" style="width: auto" onclick="addNewHomework()">新增</button>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button class="rpg-btn btn-primary" onclick="saveSettings()">儲存設定</button>
-            </div>
-        </div>
+    <div class="topbar-actions">
+      <button class="btn btn-quiet" id="btnSettings">設定</button>
     </div>
+  </header>
 
-    <!-- 自訂確認視窗 (解決 confirm 被擋問題) -->
-    <div id="confirmModal" class="modal-overlay" style="z-index: 2000;">
-        <div class="modal-card" style="max-width: 350px; height: auto;">
-            <div class="modal-header" style="border-bottom: none; padding-bottom: 0;">
-                <span style="color: #c62828;"><i class="fa-solid fa-triangle-exclamation"></i> 確認刪除</span>
-            </div>
-            <div class="modal-body" style="padding: 15px 0;">
-                <p id="confirmMessage" style="margin: 0; font-size: 1rem;">確定要永久刪除這個項目嗎？</p>
-            </div>
-            <div class="modal-footer" style="border-top: none;">
-                <button class="rpg-btn" onclick="handleConfirm(false)">取消</button>
-                <button class="rpg-btn btn-primary" style="background-color: #c62828;" onclick="handleConfirm(true)">確定刪除</button>
-            </div>
-        </div>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+
+  <div class="toolbar" id="toolbar">
+    <div class="stamp-row" id="stampRow"></div>
+    <div class="meter-wrap">
+      <div class="meter" id="meter"></div>
+      <div class="meter-label" id="meterLabel"></div>
     </div>
+  </div>
 
-    <script>
-        // --- 簡易音效 ---
-        const Sound = {
-            ctx: null,
-            init: function() {
-                if (!this.ctx) {
-                    const AudioContext = window.AudioContext || window.webkitAudioContext;
-                    if (AudioContext) this.ctx = new AudioContext();
-                }
-                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-            },
-            play: function(type) {
-                this.init();
-                if (!this.ctx) return;
-                const t = this.ctx.currentTime;
-                const osc = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-                osc.connect(gain); gain.connect(this.ctx.destination);
-                
-                if (type === 'click') { 
-                    osc.type = 'triangle'; osc.frequency.setValueAtTime(600, t);
-                    gain.gain.setValueAtTime(0.1, t); gain.gain.linearRampToValueAtTime(0, t + 0.05);
-                    osc.start(t); osc.stop(t + 0.05);
-                } else if (type === 'drop') {
-                    osc.type = 'sine'; osc.frequency.setValueAtTime(300, t);
-                    gain.gain.setValueAtTime(0.2, t); gain.gain.exponentialRampToValueAtTime(0.01, t + 0.2);
-                    osc.start(t); osc.stop(t + 0.2);
-                }
-            }
-        };
+  <main id="board"></main>
 
-        // --- 1. 資料結構 ---
-        
-        let appSettings = {
-            totalStudents: 30,
-            groupCount: 6,
-            homeworkLibrary: ["國語習作", "數學習作", "聯絡簿", "學習單"], 
-            activeHomeworks: ["聯絡簿"],
-            studentGroups: {} 
-        };
+  <footer class="statusbar">
+    <div class="tallies" id="tallies"></div>
+    <div class="verdict" id="verdict">—</div>
+  </footer>
+</div>
 
-        let dailyRecords = {};
-        let currentTab = ""; 
+<div class="scrim" id="settingsScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="設定">
+    <div class="sheet-head">
+      <h2>設定</h2>
+      <button class="btn btn-quiet btn-sm" id="btnCloseSettings">關閉</button>
+    </div>
+    <div class="sheet-body" id="settingsBody"></div>
+    <div class="sheet-foot">
+      <button class="btn btn-primary" id="btnSaveSettings">完成</button>
+    </div>
+  </div>
+</div>
 
-        const STORAGE_KEY_SETTINGS = "guild_loot_settings_offline";
-        const STORAGE_KEY_RECORDS = "guild_loot_records_offline_" + new Date().toISOString().split('T')[0];
+<div class="scrim" id="confirmScrim" style="z-index:60">
+  <div class="sheet" style="max-width:360px" role="dialog" aria-modal="true">
+    <div class="sheet-head"><h2 id="confirmTitle">請確認</h2></div>
+    <div class="sheet-body"><p id="confirmText" style="font-size:15px;line-height:1.6"></p></div>
+    <div class="sheet-foot">
+      <button class="btn btn-quiet" id="btnConfirmNo">取消</button>
+      <button class="btn btn-danger" id="btnConfirmYes">確定</button>
+    </div>
+  </div>
+</div>
 
-        // --- 2. 初始化 ---
+<div class="toast" id="toast"></div>
 
-        document.addEventListener('DOMContentLoaded', () => {
-            loadLocalData();
-            renderTabs();
-            renderMainGrid(); 
-            updateStats();
-            document.body.addEventListener('click', () => Sound.init(), { once: true });
-        });
+<script>
+(function(){
+"use strict";
 
-        // --- 3. 資料存取邏輯 ---
+/* ==========================================================
+   0. 常數
+   ========================================================== */
+var K_SET = "hwdesk.settings.v1";
+var K_REC = "hwdesk.records.v1";
+var KEEP_DAYS = 30;
 
-        function loadLocalData() {
-            const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
-            if (savedSettings) {
-                const parsed = JSON.parse(savedSettings);
-                appSettings = { ...appSettings, ...parsed };
-            }
-            ensureStudentGroups();
-            const savedRecords = localStorage.getItem(STORAGE_KEY_RECORDS);
-            if (savedRecords) {
-                dailyRecords = JSON.parse(savedRecords);
-            } else {
-                initDailyRecords();
-            }
-            if (appSettings.activeHomeworks.length > 0) {
-                currentTab = appSettings.activeHomeworks[0];
-            }
-        }
+var IDLE=0, OK=1, AWAY=2, MISS=3, LEAVE=4;
 
-        function ensureStudentGroups() {
-            if (!appSettings.studentGroups) appSettings.studentGroups = {};
-            const total = parseInt(appSettings.totalStudents);
-            const groups = parseInt(appSettings.groupCount);
-            const perGroup = Math.ceil(total / groups);
-            let changed = false;
-            for (let i = 1; i <= total; i++) {
-                if (!appSettings.studentGroups[i]) {
-                    const defaultGroup = Math.ceil(i / perGroup);
-                    appSettings.studentGroups[i] = Math.min(defaultGroup, groups);
-                    changed = true;
-                }
-            }
-            for (let key in appSettings.studentGroups) {
-                if (parseInt(key) > total) {
-                    delete appSettings.studentGroups[key];
-                    changed = true;
-                }
-            }
-            if (changed) saveData();
-        }
+var STATUS = {
+  0:{k:"idle",  label:"未點收", mark:"",  stampLabel:"清除"},
+  1:{k:"ok",    label:"已簽收", mark:"✓", stampLabel:"簽收"},
+  2:{k:"away",  label:"外派中", mark:"外", stampLabel:"外派"},
+  3:{k:"miss",  label:"未交",   mark:"✕", stampLabel:"未交"},
+  4:{k:"leave", label:"請假",   mark:"休", stampLabel:"請假"}
+};
 
-        function initDailyRecords() {
-            appSettings.activeHomeworks.forEach(hw => {
-                if (!dailyRecords[hw]) dailyRecords[hw] = {};
-            });
-        }
+var SKINS = [
+  {id:"dispatch", name:"收發室看板", desc:"明亮 · 清楚", sw:["#ffffff","#1f4e79","#1a7a4c","#ad2419"]},
+  {id:"ledger",   name:"公文卷宗",   desc:"紙本 · 蓋章", sw:["#f8f2e2","#8c2f26","#2f6b3a","#8f550f"]},
+  {id:"floor",    name:"交易大廳",   desc:"深色 · 盤面", sw:["#141c24","#2dd4a7","#f2b53a","#ff6274"]}
+];
 
-        function saveData() {
-            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(appSettings));
-            localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(dailyRecords));
-            updateStats();
-        }
+var OVERVIEW = "__overview__";
 
-        // --- 4. UI 渲染 ---
+/* ==========================================================
+   1. 狀態
+   ========================================================== */
+var settings = {
+  schema:1,
+  totalStudents:30,
+  groupCount:6,
+  groupNames:{},
+  items:[],
+  activeItems:[],
+  studentGroups:{},
+  skin:"dispatch",
+  sound:true
+};
 
-        function renderTabs() {
-            const container = document.getElementById('homeworkTabs');
-            container.innerHTML = '';
-            if (appSettings.activeHomeworks.length === 0) {
-                container.innerHTML = '<div class="empty-hint">本日無委託項目</div>';
-                currentTab = "";
-                return;
-            }
-            if (!appSettings.activeHomeworks.includes(currentTab)) {
-                currentTab = appSettings.activeHomeworks[0];
-            }
-            appSettings.activeHomeworks.forEach(hw => {
-                const tab = document.createElement('div');
-                tab.className = `tab-item ${hw === currentTab ? 'active' : ''}`;
-                tab.innerText = hw;
-                tab.onclick = () => {
-                    Sound.play('click');
-                    currentTab = hw;
-                    renderTabs();
-                    renderMainGrid();
-                    updateStats();
-                };
-                container.appendChild(tab);
-            });
-        }
+var records = {};          // { "YYYY-MM-DD": { itemId: { seat: status } } }
+var dateKey = localDate();
+var view = null;           // 目前分頁：itemId 或 OVERVIEW
+var stamp = OK;            // 目前選用的印章
+var moveSeat = null;       // 人事調動中被選取的座號
+var hydrated = false;      // 紀錄是否已從 localStorage 讀進記憶體
 
-        function renderMainGrid() {
-            const container = document.getElementById('mainContainer');
-            container.innerHTML = '';
-            const groups = parseInt(appSettings.groupCount);
-            const groupElements = {};
-            for (let g = 1; g <= groups; g++) {
-                const groupDiv = document.createElement('div');
-                groupDiv.className = 'group-section';
-                groupDiv.ondragover = (e) => { e.preventDefault(); groupDiv.classList.add('drag-over'); };
-                groupDiv.ondragleave = () => { groupDiv.classList.remove('drag-over'); };
-                groupDiv.ondrop = (e) => handleDrop(e, g);
+/* ==========================================================
+   2. 工具
+   ========================================================== */
+function $(id){ return document.getElementById(id); }
 
-                const header = document.createElement('div');
-                header.className = 'group-header';
-                header.innerHTML = `<span>第 ${g} 小隊</span>`;
-                groupDiv.appendChild(header);
+function localDate(d){
+  d = d || new Date();
+  var p = function(n){ return n < 10 ? "0"+n : ""+n; };
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+}
 
-                const gridDiv = document.createElement('div');
-                gridDiv.className = 'student-grid';
-                gridDiv.id = `group-grid-${g}`;
-                
-                groupDiv.appendChild(gridDiv);
-                container.appendChild(groupDiv);
-                groupElements[g] = gridDiv;
-            }
+function prettyDate(key){
+  var parts = key.split("-");
+  var d = new Date(+parts[0], +parts[1]-1, +parts[2]);
+  var w = "日一二三四五六"[d.getDay()];
+  return parts[0] + " 年 " + (+parts[1]) + " 月 " + (+parts[2]) + " 日 · 星期" + w;
+}
 
-            if (currentTab) {
-                const total = parseInt(appSettings.totalStudents);
-                for (let id = 1; id <= total; id++) {
-                    const groupId = appSettings.studentGroups[id] || 1; 
-                    if (groupElements[groupId]) {
-                        const btn = createStudentBtn(id);
-                        groupElements[groupId].appendChild(btn);
-                    }
-                }
-            }
-        }
+function uid(){
+  return "i" + Math.random().toString(36).slice(2,7) + Date.now().toString(36).slice(-4);
+}
 
-        function createStudentBtn(id) {
-            const btn = document.createElement('div');
-            const status = (dailyRecords[currentTab] && dailyRecords[currentTab][id]) || 0;
-            btn.className = 'student-btn';
-            btn.draggable = true;
-            btn.id = `student-${id}`;
-            btn.ondragstart = (e) => { e.dataTransfer.setData("text/plain", id); btn.classList.add('dragging'); };
-            btn.ondragend = () => { btn.classList.remove('dragging'); };
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+}
 
-            let statusClass = 'status-ok';
-            let statusText = '達成';
-            if (status === 1) { statusClass = 'status-missing'; statusText = '未成'; }
-            else if (status === 2) { statusClass = 'status-leave'; statusText = '告假'; }
+var confirmCb = null;
+function ask(title, text, cb){
+  $("confirmTitle").textContent = title;
+  $("confirmText").textContent = text;
+  confirmCb = cb;
+  $("confirmScrim").classList.add("open");
+}
 
-            btn.classList.add(statusClass);
-            btn.innerHTML = `<div class="student-id">${id}</div><div class="student-status-text">${statusText}</div>`;
-            btn.onclick = (e) => toggleStatus(id);
-            return btn;
-        }
+/* ---- 音效（純合成，無外部檔案） ---- */
+var Sound = {
+  ctx:null,
+  on:function(){ return settings.sound; },
+  init:function(){
+    if(!this.ctx){
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC){ try{ this.ctx = new AC(); }catch(e){} }
+    }
+    if(this.ctx && this.ctx.state === "suspended"){ this.ctx.resume(); }
+  },
+  tone:function(freq, dur, type, vol){
+    if(!this.on()) return;
+    this.init();
+    if(!this.ctx) return;
+    var t = this.ctx.currentTime;
+    var o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type || "triangle";
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol || 0.09, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t); o.stop(t + dur);
+  },
+  mark:function(status){
+    if(status === OK)        this.tone(760, 0.07, "triangle");
+    else if(status === AWAY) this.tone(500, 0.10, "sine");
+    else if(status === MISS) this.tone(280, 0.13, "square", 0.06);
+    else if(status === LEAVE) this.tone(420, 0.09, "sine");
+    else                      this.tone(340, 0.06, "triangle", 0.05);
+  },
+  fanfare:function(){
+    if(!this.on()) return;
+    var self = this, notes = [523, 659, 784, 1047];
+    notes.forEach(function(f,i){
+      setTimeout(function(){ self.tone(f, 0.20, "triangle", 0.08); }, i*95);
+    });
+  }
+};
 
-        function handleDrop(e, targetGroupId) {
-            e.preventDefault();
-            document.querySelectorAll('.group-section').forEach(el => el.classList.remove('drag-over'));
-            const studentId = e.dataTransfer.getData("text/plain");
-            if (!studentId) return;
-            const currentGroupId = appSettings.studentGroups[studentId];
-            if (currentGroupId !== targetGroupId) {
-                Sound.play('drop');
-                appSettings.studentGroups[studentId] = targetGroupId;
-                saveData();
-                renderMainGrid();
-            }
-        }
+/* ==========================================================
+   3. 資料存取（重點：絕不讓空資料覆蓋既有資料）
+   ========================================================== */
+function readJSON(key){
+  try{
+    var raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
 
-        function toggleStatus(id) {
-            if (!currentTab) return;
-            Sound.play('click');
-            if (!dailyRecords[currentTab]) dailyRecords[currentTab] = {};
-            const currentStatus = dailyRecords[currentTab][id] || 0;
-            let nextStatus = (currentStatus + 1) % 3;
-            dailyRecords[currentTab][id] = nextStatus;
-            
-            const btn = document.getElementById(`student-${id}`);
-            if (btn) {
-                btn.className = 'student-btn'; btn.draggable = true;
-                let statusClass = 'status-ok', statusText = '達成';
-                if (nextStatus === 1) { statusClass = 'status-missing'; statusText = '未成'; }
-                else if (nextStatus === 2) { statusClass = 'status-leave'; statusText = '告假'; }
-                btn.classList.add(statusClass);
-                btn.querySelector('.student-status-text').innerText = statusText;
-            }
-            saveData();
-            updateStats();
-        }
+function marksIn(dayObj){
+  var n = 0;
+  for(var it in dayObj){
+    if(!dayObj.hasOwnProperty(it)) continue;
+    for(var s in dayObj[it]){
+      if(dayObj[it].hasOwnProperty(s) && dayObj[it][s] !== IDLE) n++;
+    }
+  }
+  return n;
+}
 
-        function updateStats() {
-            if (!currentTab || !dailyRecords[currentTab]) {
-                document.getElementById('statOk').innerText = appSettings.totalStudents;
-                document.getElementById('statMissing').innerText = 0;
-                document.getElementById('statLeave').innerText = 0;
-                return;
-            }
-            let ok = 0, missing = 0, leave = 0;
-            const records = dailyRecords[currentTab];
-            const total = parseInt(appSettings.totalStudents);
-            for (let i = 1; i <= total; i++) {
-                const status = records[i] || 0;
-                if (status === 0) ok++;
-                else if (status === 1) missing++;
-                else if (status === 2) leave++;
-            }
-            document.getElementById('statOk').innerText = ok;
-            document.getElementById('statMissing').innerText = missing;
-            document.getElementById('statLeave').innerText = leave;
-        }
+function saveSettings(){
+  try{ localStorage.setItem(K_SET, JSON.stringify(settings)); }
+  catch(e){ toast("設定存檔失敗：" + e.message); }
+}
 
-        // --- 5. 設定頁面 (修復刪除按鈕) ---
+function saveRecords(force){
+  var stored = readJSON(K_REC) || {};
+  var mine = records[dateKey] || {};
 
-        // 確認視窗邏輯
-        let confirmCallback = null;
+  // 保險：資料還沒讀進記憶體以前，一律不准寫。
+  // 舊版就是在這一步用空物件蓋掉了當天的紀錄。
+  if(!hydrated && !force){
+    if(stored[dateKey] && marksIn(stored[dateKey]) > 0 && marksIn(mine) === 0){
+      toast("已擋下一次異常的清空寫入");
+    }
+    return;
+  }
 
-        function showConfirm(message, callback) {
-            document.getElementById('confirmMessage').innerText = message;
-            confirmCallback = callback;
-            document.getElementById('confirmModal').classList.add('open');
-        }
+  var merged = {};
+  var k;
+  for(k in stored){ if(stored.hasOwnProperty(k)) merged[k] = stored[k]; }
+  for(k in records){ if(records.hasOwnProperty(k)) merged[k] = records[k]; }
 
-        function handleConfirm(result) {
-            document.getElementById('confirmModal').classList.remove('open');
-            if (result && confirmCallback) {
-                confirmCallback();
-            }
-            confirmCallback = null;
-        }
+  // 只保留最近 KEEP_DAYS 天
+  var keys = Object.keys(merged).sort().reverse().slice(0, KEEP_DAYS);
+  var pruned = {};
+  keys.forEach(function(d){ pruned[d] = merged[d]; });
 
-        function openSettings() {
-            document.getElementById('settingTotalStudents').value = appSettings.totalStudents;
-            document.getElementById('settingTotalGroups').value = appSettings.groupCount;
-            renderSettingTags();
-            document.getElementById('settingsModal').classList.add('open');
-        }
+  try{
+    localStorage.setItem(K_REC, JSON.stringify(pruned));
+    records = pruned;
+  }catch(e){
+    toast("紀錄存檔失敗：" + e.message);
+  }
+}
 
-        function closeSettings() {
-            document.getElementById('settingsModal').classList.remove('open');
-        }
+function migrateFromOldApp(){
+  var old = readJSON("guild_loot_settings_offline");
+  if(!old) return false;
+  settings.totalStudents = parseInt(old.totalStudents, 10) || 30;
+  settings.groupCount    = parseInt(old.groupCount, 10) || 6;
+  var lib = old.homeworkLibrary || [];
+  settings.items = lib.map(function(n){ return {id:uid(), name:n}; });
+  var byName = {};
+  settings.items.forEach(function(it){ byName[it.name] = it.id; });
+  settings.activeItems = (old.activeHomeworks || [])
+    .map(function(n){ return byName[n]; })
+    .filter(function(x){ return !!x; });
+  settings.studentGroups = old.studentGroups || {};
+  return true;
+}
 
-        function renderSettingTags() {
-            const container = document.getElementById('settingHomeworkTags');
-            container.innerHTML = '';
-            appSettings.homeworkLibrary.forEach(hw => {
-                const chip = document.createElement('div');
-                const isActive = appSettings.activeHomeworks.includes(hw);
-                chip.className = `tag-chip ${isActive ? 'selected' : ''}`;
-                
-                // 左側：文字區 (點擊選取)
-                const textSpan = document.createElement('div');
-                textSpan.className = 'tag-text';
-                textSpan.innerText = hw;
-                textSpan.onclick = () => {
-                    if (isActive) {
-                        appSettings.activeHomeworks = appSettings.activeHomeworks.filter(h => h !== hw);
-                    } else {
-                        appSettings.activeHomeworks.push(hw);
-                    }
-                    renderSettingTags();
-                };
-                
-                // 右側：刪除按鈕 (改用自訂視窗)
-                const delBtn = document.createElement('div');
-                delBtn.className = 'tag-delete-btn';
-                delBtn.innerHTML = '✕'; 
-                delBtn.title = "移除此詞條";
-                
-                delBtn.onclick = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    
-                    showConfirm(`確定要從詞庫永久移除「${hw}」嗎？`, () => {
-                        appSettings.homeworkLibrary = appSettings.homeworkLibrary.filter(h => h !== hw);
-                        appSettings.activeHomeworks = appSettings.activeHomeworks.filter(h => h !== hw);
-                        renderSettingTags();
-                    });
-                };
+function seedDefaults(){
+  settings.items = [
+    {id:uid(), name:"國語習作"},
+    {id:uid(), name:"數學習作"},
+    {id:uid(), name:"聯絡簿"},
+    {id:uid(), name:"學習單"}
+  ];
+  settings.activeItems = [settings.items[0].id, settings.items[2].id];
+}
 
-                chip.appendChild(textSpan);
-                chip.appendChild(delBtn);
-                container.appendChild(chip);
-            });
-        }
+function ensureGroups(){
+  if(!settings.studentGroups) settings.studentGroups = {};
+  var total = settings.totalStudents, gc = settings.groupCount;
+  var per = Math.ceil(total / gc);
+  for(var i = 1; i <= total; i++){
+    var g = parseInt(settings.studentGroups[i], 10);
+    if(!g || g < 1 || g > gc){
+      settings.studentGroups[i] = Math.min(Math.ceil(i / per), gc);
+    }
+  }
+  // 注意：超出人數的座號「保留不刪」，人數改回來時分組還在
+}
 
-        function addNewHomework() {
-            const input = document.getElementById('newHomeworkName');
-            const val = input.value.trim();
-            if (val && !appSettings.homeworkLibrary.includes(val)) {
-                appSettings.homeworkLibrary.push(val);
-                appSettings.activeHomeworks.push(val);
-                input.value = '';
-                renderSettingTags();
-            }
-        }
+function boot(){
+  var saved = readJSON(K_SET);
+  var migrated = false;
+  if(saved){
+    for(var k in saved){ if(saved.hasOwnProperty(k)) settings[k] = saved[k]; }
+  }else{
+    migrated = migrateFromOldApp();
+    if(!migrated || !settings.items.length) seedDefaults();
+  }
+  if(!settings.items) settings.items = [];
+  if(!settings.activeItems) settings.activeItems = [];
+  if(!settings.groupNames) settings.groupNames = {};
 
-        function saveSettings() {
-            const newTotal = parseInt(document.getElementById('settingTotalStudents').value);
-            const newGroups = parseInt(document.getElementById('settingTotalGroups').value);
-            let needReGroup = (newTotal !== appSettings.totalStudents || newGroups !== appSettings.groupCount);
+  ensureGroups();
 
-            if (newTotal > 0) appSettings.totalStudents = newTotal;
-            if (newGroups > 0) appSettings.groupCount = newGroups;
+  records = readJSON(K_REC) || {};
+  if(!records[dateKey]) records[dateKey] = {};
+  hydrated = true;
 
-            if (needReGroup) ensureStudentGroups();
+  if(!saved) saveSettings();
 
-            initDailyRecords();
-            saveData();
-            closeSettings();
-            renderTabs();
-            renderMainGrid();
-        }
+  document.documentElement.setAttribute("data-skin", settings.skin || "dispatch");
+  view = settings.activeItems.length ? settings.activeItems[0] : OVERVIEW;
 
-    </script>
+  if(migrated) setTimeout(function(){ toast("已從舊版帶入班級設定與項目清單"); }, 600);
+  return migrated;
+}
+
+/* ==========================================================
+   4. 讀寫單筆狀態
+   ========================================================== */
+function day(){
+  if(!records[dateKey]) records[dateKey] = {};
+  return records[dateKey];
+}
+
+function statusOf(itemId, seat){
+  var d = day();
+  if(!d[itemId]) return IDLE;
+  var v = d[itemId][seat];
+  return v === undefined ? IDLE : v;
+}
+
+function setStatus(itemId, seat, s){
+  var d = day();
+  if(!d[itemId]) d[itemId] = {};
+  if(s === IDLE) delete d[itemId][seat];
+  else d[itemId][seat] = s;
+}
+
+function itemById(id){
+  for(var i = 0; i < settings.items.length; i++){
+    if(settings.items[i].id === id) return settings.items[i];
+  }
+  return null;
+}
+
+function activeItemObjects(){
+  return settings.activeItems.map(itemById).filter(function(x){ return !!x; });
+}
+
+function tally(itemId){
+  var t = {0:0, 1:0, 2:0, 3:0, 4:0, total:settings.totalStudents};
+  for(var seat = 1; seat <= settings.totalStudents; seat++){
+    t[statusOf(itemId, seat)]++;
+  }
+  t.due = t.total - t[LEAVE];              // 應繳人數
+  t.settled = t[OK] + t[MISS];             // 已有明確結果
+  return t;
+}
+
+function groupName(g){
+  return settings.groupNames[g] || ("第 " + g + " 公司");
+}
+
+/* ==========================================================
+   5. 畫面
+   ========================================================== */
+function renderAll(){
+  $("dateLabel").textContent = prettyDate(dateKey);
+  renderTabs();
+  renderStamps();
+  renderBoard();
+  renderFooter();
+}
+
+function renderTabs(){
+  var wrap = $("tabs");
+  wrap.innerHTML = "";
+  var items = activeItemObjects();
+
+  items.forEach(function(it){
+    var t = tally(it.id);
+    var b = document.createElement("button");
+    b.className = "tab" + (t[OK] >= t.due && t.due > 0 ? " done" : "");
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", view === it.id ? "true" : "false");
+    b.innerHTML = '<span>' + esc(it.name) + '</span>' +
+                  '<span class="mini num">' + t[OK] + " / " + t.due + '</span>';
+    b.onclick = function(){ view = it.id; Sound.tone(620, 0.05, "triangle", 0.05); renderAll(); };
+    wrap.appendChild(b);
+  });
+
+  var ov = document.createElement("button");
+  ov.className = "tab";
+  ov.setAttribute("role", "tab");
+  ov.setAttribute("aria-selected", view === OVERVIEW ? "true" : "false");
+  ov.innerHTML = '<span>總覽</span><span class="mini">全部項目</span>';
+  ov.onclick = function(){ view = OVERVIEW; renderAll(); };
+  wrap.appendChild(ov);
+}
+
+function renderStamps(){
+  var wrap = $("stampRow");
+  var isItem = view !== OVERVIEW;
+  $("toolbar").style.display = isItem ? "" : "none";
+  if(!isItem) return;
+
+  wrap.innerHTML = "";
+  [OK, AWAY, MISS, LEAVE, IDLE].forEach(function(s){
+    var b = document.createElement("button");
+    b.className = "stamp";
+    b.dataset.s = s;
+    b.setAttribute("aria-pressed", stamp === s ? "true" : "false");
+    b.innerHTML = '<span class="glyph">' + (STATUS[s].mark || "↺") + '</span>' +
+                  '<span>' + STATUS[s].stampLabel + '</span>';
+    b.onclick = function(){ stamp = s; Sound.tone(700, 0.04, "sine", 0.05); renderStamps(); };
+    wrap.appendChild(b);
+  });
+
+  renderMeter();
+}
+
+function renderMeter(){
+  if(view === OVERVIEW) return;
+  var t = tally(view);
+  var m = $("meter");
+  m.innerHTML = "";
+  var total = t.total || 1;
+  [[OK,"m-ok"],[AWAY,"m-away"],[MISS,"m-miss"],[LEAVE,"m-leave"]].forEach(function(pair){
+    var s = document.createElement("span");
+    s.className = pair[1];
+    s.style.width = (t[pair[0]] / total * 100) + "%";
+    m.appendChild(s);
+  });
+  $("meterLabel").innerHTML = '<b>' + t[OK] + '</b> / ' + t.due;
+}
+
+function renderBoard(){
+  var board = $("board");
+  board.innerHTML = "";
+  if(view === OVERVIEW){ renderOverview(board); return; }
+
+  if(!settings.activeItems.length){
+    board.appendChild(emptyState("今天還沒有要收的項目", "打開右上角「設定」，勾選今天要收哪幾樣。"));
+    return;
+  }
+
+  var buckets = {};
+  for(var g = 1; g <= settings.groupCount; g++) buckets[g] = [];
+  for(var seat = 1; seat <= settings.totalStudents; seat++){
+    var gid = parseInt(settings.studentGroups[seat], 10) || 1;
+    if(gid > settings.groupCount) gid = settings.groupCount;
+    buckets[gid].push(seat);
+  }
+
+  for(var gi = 1; gi <= settings.groupCount; gi++){
+    board.appendChild(companyCard(gi, buckets[gi]));
+  }
+}
+
+function companyCard(g, seats){
+  var sec = document.createElement("section");
+  sec.className = "company";
+
+  var ok = 0, due = 0;
+  seats.forEach(function(seat){
+    var s = statusOf(view, seat);
+    if(s !== LEAVE) due++;
+    if(s === OK) ok++;
+  });
+  if(due > 0 && ok === due) sec.classList.add("complete");
+
+  var head = document.createElement("div");
+  head.className = "company-head";
+  head.innerHTML = '<span class="company-name">' + esc(groupName(g)) + '</span>' +
+                   '<span class="company-count">' + ok + " / " + due + '</span>';
+
+  var allBtn = document.createElement("button");
+  allBtn.className = "btn btn-sm btn-quiet";
+  allBtn.textContent = "整家簽收";
+  allBtn.onclick = function(){
+    var n = 0;
+    seats.forEach(function(seat){
+      if(statusOf(view, seat) === IDLE){ setStatus(view, seat, OK); n++; }
+    });
+    if(n){ saveRecords(); Sound.mark(OK); renderAll(); toast(groupName(g) + "：" + n + " 人簽收"); }
+    else toast("這家公司沒有待點收的人");
+  };
+  head.appendChild(allBtn);
+  sec.appendChild(head);
+
+  var grid = document.createElement("div");
+  grid.className = "seat-grid";
+  seats.forEach(function(seat){ grid.appendChild(seatButton(seat)); });
+  sec.appendChild(grid);
+  return sec;
+}
+
+function seatButton(seat){
+  var s = statusOf(view, seat);
+  var b = document.createElement("button");
+  b.className = "seat";
+  b.dataset.s = s;
+  b.dataset.seat = seat;
+  b.setAttribute("aria-label", seat + " 號 " + STATUS[s].label);
+  b.innerHTML =
+    (STATUS[s].mark ? '<span class="seat-mark">' + STATUS[s].mark + '</span>' : "") +
+    '<span class="seat-no">' + seat + '</span>' +
+    '<span class="seat-tag">' + (s === IDLE ? "待點收" : STATUS[s].label) + '</span>';
+  b.onclick = function(){ tapSeat(seat, b); };
+  return b;
+}
+
+function tapSeat(seat, btn){
+  var cur = statusOf(view, seat);
+  var next = (cur === stamp) ? IDLE : stamp;   // 再點一次同一個印章 = 取消
+  var wasDone = isSettled();
+
+  setStatus(view, seat, next);
+  saveRecords();
+  Sound.mark(next);
+
+  // 局部更新，避免整頁重繪造成的閃爍
+  var fresh = seatButton(seat);
+  fresh.classList.add("just");
+  btn.parentNode.replaceChild(fresh, btn);
+
+  refreshCounts();
+  if(!wasDone && isSettled()) celebrate();
+}
+
+function refreshCounts(){
+  renderMeter();
+  renderFooter();
+  // 更新分頁與公司計數
+  var items = activeItemObjects();
+  var tabs = $("tabs").querySelectorAll(".tab");
+  items.forEach(function(it, i){
+    var t = tally(it.id);
+    var mini = tabs[i] && tabs[i].querySelector(".mini");
+    if(mini) mini.textContent = t[OK] + " / " + t.due;
+    if(tabs[i]) tabs[i].classList.toggle("done", t[OK] >= t.due && t.due > 0);
+  });
+  var cards = $("board").querySelectorAll(".company");
+  var idx = 0;
+  for(var g = 1; g <= settings.groupCount; g++){
+    var card = cards[idx++];
+    if(!card) continue;
+    var ok = 0, due = 0;
+    card.querySelectorAll(".seat").forEach(function(sb){
+      var st = parseInt(sb.dataset.s, 10);
+      if(st !== LEAVE) due++;
+      if(st === OK) ok++;
+    });
+    card.querySelector(".company-count").textContent = ok + " / " + due;
+    card.classList.toggle("complete", due > 0 && ok === due);
+  }
+}
+
+function isSettled(){
+  var items = activeItemObjects();
+  if(!items.length) return false;
+  for(var i = 0; i < items.length; i++){
+    var t = tally(items[i].id);
+    if(t[IDLE] > 0 || t[AWAY] > 0) return false;
+  }
+  return true;
+}
+
+function celebrate(){
+  Sound.fanfare();
+  toast("本日交件全數結清");
+}
+
+function renderFooter(){
+  var tw = $("tallies"), v = $("verdict");
+  tw.innerHTML = "";
+
+  if(view === OVERVIEW){
+    var items = activeItemObjects();
+    var open = 0;
+    items.forEach(function(it){
+      var t = tally(it.id);
+      open += t[IDLE] + t[AWAY];
+    });
+    tw.innerHTML = '<span class="tally">項目 <b class="num">' + items.length + '</b></span>' +
+                   '<span class="tally">待處理 <b class="num">' + open + '</b></span>';
+    v.className = "verdict" + (open === 0 && items.length ? " good" : "");
+    v.textContent = items.length ? (open === 0 ? "全部結清" : "尚有 " + open + " 筆待處理") : "尚未設定項目";
+    return;
+  }
+
+  var t = tally(view);
+  [[OK,"已簽收"],[AWAY,"外派"],[MISS,"未交"],[LEAVE,"請假"],[IDLE,"待點收"]].forEach(function(p){
+    var el = document.createElement("span");
+    el.className = "tally";
+    el.dataset.s = p[0];
+    el.innerHTML = p[1] + ' <b class="num">' + t[p[0]] + '</b>';
+    tw.appendChild(el);
+  });
+
+  if(t[IDLE] > 0){
+    v.className = "verdict";
+    v.textContent = "還有 " + t[IDLE] + " 人未點收";
+  }else if(t[AWAY] > 0){
+    v.className = "verdict wait";
+    v.textContent = "可送交批改 · 等 " + t[AWAY] + " 位外派歸班";
+  }else if(t[MISS] > 0){
+    v.className = "verdict";
+    v.textContent = "已點收完畢 · " + t[MISS] + " 人未交";
+  }else{
+    v.className = "verdict good";
+    v.textContent = "全數簽收";
+  }
+}
+
+/* ---------- 總覽 ---------- */
+function renderOverview(board){
+  var items = activeItemObjects();
+  if(!items.length){
+    board.appendChild(emptyState("今天還沒有要收的項目", "打開右上角「設定」，勾選今天要收哪幾樣。"));
+    return;
+  }
+
+  var p1 = document.createElement("section");
+  p1.className = "panel";
+  p1.innerHTML = '<div class="panel-title">各項目進度<span class="hint">已簽收 / 應繳</span></div>';
+  items.forEach(function(it){
+    var t = tally(it.id);
+    var row = document.createElement("div");
+    row.className = "ov-row";
+    var bar = '<div class="meter">' +
+      '<span class="m-ok" style="width:' + pct(t[OK], t.total) + '"></span>' +
+      '<span class="m-away" style="width:' + pct(t[AWAY], t.total) + '"></span>' +
+      '<span class="m-miss" style="width:' + pct(t[MISS], t.total) + '"></span>' +
+      '<span class="m-leave" style="width:' + pct(t[LEAVE], t.total) + '"></span></div>';
+    row.innerHTML =
+      '<div class="ov-head"><span class="ov-name">' + esc(it.name) + '</span>' +
+      '<span class="ov-nums">' + t[OK] + " / " + t.due +
+      (t[AWAY] ? " · 外派 " + t[AWAY] : "") +
+      (t[MISS] ? " · 未交 " + t[MISS] : "") +
+      (t[IDLE] ? " · 待點 " + t[IDLE] : "") + '</span></div>' + bar;
+    p1.appendChild(row);
+  });
+  board.appendChild(p1);
+
+  // 誰還欠東西
+  var debts = [];
+  for(var seat = 1; seat <= settings.totalStudents; seat++){
+    var owed = [];
+    items.forEach(function(it){
+      var s = statusOf(it.id, seat);
+      if(s === AWAY || s === MISS || s === IDLE) owed.push({name:it.name, s:s});
+    });
+    if(owed.length) debts.push({seat:seat, owed:owed});
+  }
+
+  var p2 = document.createElement("section");
+  p2.className = "panel";
+  p2.innerHTML = '<div class="panel-title">尚未收齊<span class="hint">' + debts.length + ' 人</span></div>';
+
+  if(!debts.length){
+    p2.appendChild(emptyState("全數收齊", "今天所有項目都結清了，可以送交批改。"));
+  }else{
+    var list = document.createElement("div");
+    list.className = "debt-list";
+    debts.forEach(function(d){
+      var row = document.createElement("div");
+      row.className = "debt";
+      var chips = d.owed.map(function(o){
+        var cls = o.s === AWAY ? "c-away" : (o.s === MISS ? "c-miss" : "c-idle");
+        var suffix = o.s === AWAY ? "（外派）" : (o.s === MISS ? "（未交）" : "（待點）");
+        return '<span class="chip ' + cls + '">' + esc(o.name) + suffix + '</span>';
+      }).join("");
+      row.innerHTML = '<span class="debt-no num">' + d.seat + '</span>' +
+                      '<span class="debt-items">' + chips + '</span>';
+      list.appendChild(row);
+    });
+    p2.appendChild(list);
+  }
+  board.appendChild(p2);
+}
+
+function pct(n, total){ return (total ? (n / total * 100) : 0) + "%"; }
+
+function emptyState(big, small){
+  var d = document.createElement("div");
+  d.className = "empty";
+  d.innerHTML = '<span class="big">' + esc(big) + '</span><span>' + esc(small) + '</span>';
+  return d;
+}
+
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+/* ==========================================================
+   6. 設定
+   ========================================================== */
+function openSettings(){
+  moveSeat = null;
+  renderSettings();
+  $("settingsScrim").classList.add("open");
+}
+function closeSettings(){
+  $("settingsScrim").classList.remove("open");
+  saveSettings();
+  saveRecords();
+  if(settings.activeItems.indexOf(view) === -1 && view !== OVERVIEW){
+    view = settings.activeItems.length ? settings.activeItems[0] : OVERVIEW;
+  }
+  renderAll();
+}
+
+function renderSettings(){
+  var body = $("settingsBody");
+  body.innerHTML = "";
+  body.appendChild(secItems());
+  body.appendChild(secClass());
+  body.appendChild(secSeatmap());
+  body.appendChild(secSkin());
+  body.appendChild(secData());
+}
+
+function sectionEl(title){
+  var s = document.createElement("div");
+  s.className = "sec";
+  var h = document.createElement("h3");
+  h.textContent = title;
+  s.appendChild(h);
+  return s;
+}
+
+function secItems(){
+  var s = sectionEl("今天要收哪些");
+  var note = document.createElement("p");
+  note.className = "note";
+  note.textContent = "勾起來的項目會出現在上方分頁。右側 ✕ 是從清單永久移除。";
+  s.appendChild(note);
+
+  var list = document.createElement("div");
+  list.className = "item-list";
+  settings.items.forEach(function(it){
+    var on = settings.activeItems.indexOf(it.id) !== -1;
+    var row = document.createElement("div");
+    row.className = "item" + (on ? " on" : "");
+
+    var tog = document.createElement("button");
+    tog.className = "item-toggle";
+    tog.innerHTML = '<span class="item-box">✓</span><span>' + esc(it.name) + '</span>';
+    tog.onclick = function(){
+      var i = settings.activeItems.indexOf(it.id);
+      if(i === -1) settings.activeItems.push(it.id);
+      else settings.activeItems.splice(i, 1);
+      saveSettings();
+      renderSettings();
+    };
+
+    var del = document.createElement("button");
+    del.className = "item-del";
+    del.textContent = "✕";
+    del.setAttribute("aria-label", "移除 " + it.name);
+    del.onclick = function(){
+      ask("移除項目", "把「" + it.name + "」從清單移除？今天已點收的這一項紀錄也會一併刪掉。", function(){
+        settings.items = settings.items.filter(function(x){ return x.id !== it.id; });
+        settings.activeItems = settings.activeItems.filter(function(x){ return x !== it.id; });
+        var d = day();
+        delete d[it.id];
+        saveSettings(); saveRecords(true);
+        renderSettings();
+        toast("已移除「" + it.name + "」");
+      });
+    };
+
+    row.appendChild(tog); row.appendChild(del);
+    list.appendChild(row);
+  });
+  s.appendChild(list);
+
+  var add = document.createElement("div");
+  add.className = "inline";
+  var input = document.createElement("input");
+  input.type = "text";
+  input.placeholder = "新增項目，例如：週記";
+  var btn = document.createElement("button");
+  btn.className = "btn btn-primary";
+  btn.textContent = "新增";
+  function doAdd(){
+    var v = input.value.trim();
+    if(!v) return;
+    var dup = settings.items.some(function(x){ return x.name === v; });
+    if(dup){ toast("清單裡已經有這個項目了"); return; }
+    var it = {id:uid(), name:v};
+    settings.items.push(it);
+    settings.activeItems.push(it.id);
+    input.value = "";
+    saveSettings();
+    renderSettings();
+  }
+  btn.onclick = doAdd;
+  input.onkeydown = function(e){ if(e.key === "Enter") doAdd(); };
+  add.appendChild(input); add.appendChild(btn);
+  s.appendChild(add);
+  return s;
+}
+
+function secClass(){
+  var s = sectionEl("班級");
+  var grid = document.createElement("div");
+  grid.className = "row2";
+
+  grid.appendChild(numField("班級人數", settings.totalStudents, 1, 60, function(v){
+    settings.totalStudents = v;
+    ensureGroups();
+    saveSettings();
+    renderSettings();
+  }));
+  grid.appendChild(numField("公司（組）數", settings.groupCount, 1, 12, function(v){
+    settings.groupCount = v;
+    ensureGroups();
+    saveSettings();
+    renderSettings();
+  }));
+  s.appendChild(grid);
+
+  var note = document.createElement("p");
+  note.className = "note";
+  note.textContent = "改人數不會刪掉原本的分組。人數調小再調回來，座位配置仍在。";
+  s.appendChild(note);
+  return s;
+}
+
+function numField(label, value, min, max, onchange){
+  var f = document.createElement("div");
+  f.className = "field";
+  var l = document.createElement("label");
+  l.textContent = label;
+  var i = document.createElement("input");
+  i.type = "number"; i.min = min; i.max = max; i.value = value;
+  i.onchange = function(){
+    var v = parseInt(i.value, 10);
+    if(isNaN(v) || v < min) v = min;
+    if(v > max) v = max;
+    i.value = v;
+    onchange(v);
+  };
+  f.appendChild(l); f.appendChild(i);
+  return f;
+}
+
+function secSeatmap(){
+  var s = sectionEl("座位配置");
+  var note = document.createElement("p");
+  note.className = "note";
+  note.textContent = "點一個座號選起來，再點另一家公司的名稱列，就把他調過去。";
+  s.appendChild(note);
+
+  var map = document.createElement("div");
+  map.className = "seatmap" + (moveSeat ? " moving" : "");
+
+  if(moveSeat){
+    var hint = document.createElement("div");
+    hint.className = "move-hint";
+    hint.textContent = moveSeat + " 號要調到哪一家公司？（再點一次取消）";
+    map.appendChild(hint);
+  }
+
+  var buckets = {};
+  for(var g = 1; g <= settings.groupCount; g++) buckets[g] = [];
+  for(var seat = 1; seat <= settings.totalStudents; seat++){
+    var gid = parseInt(settings.studentGroups[seat], 10) || 1;
+    if(gid > settings.groupCount) gid = settings.groupCount;
+    buckets[gid].push(seat);
+  }
+
+  var _loop = function(g){
+    var co = document.createElement("div");
+    co.className = "seatmap-co";
+
+    var head = document.createElement("div");
+    head.className = "seatmap-head";
+
+    var nameInput = document.createElement("input");
+    nameInput.type = "text";
+    nameInput.value = settings.groupNames[g] || "";
+    nameInput.placeholder = "第 " + g + " 公司（可自訂名稱）";
+    nameInput.onchange = function(){
+      var v = nameInput.value.trim();
+      if(v) settings.groupNames[g] = v;
+      else delete settings.groupNames[g];
+      saveSettings();
+    };
+
+    var target = document.createElement("button");
+    target.className = "target";
+    target.textContent = "調到這裡";
+    target.onclick = function(){
+      if(!moveSeat) return;
+      settings.studentGroups[moveSeat] = g;
+      saveSettings();
+      toast(moveSeat + " 號 → " + groupName(g));
+      moveSeat = null;
+      renderSettings();
+    };
+
+    head.appendChild(nameInput);
+    head.appendChild(target);
+    co.appendChild(head);
+
+    var seats = document.createElement("div");
+    seats.className = "seatmap-seats";
+    buckets[g].forEach(function(seat){
+      var b = document.createElement("button");
+      b.className = "mini-seat";
+      b.textContent = seat;
+      b.setAttribute("aria-pressed", moveSeat === seat ? "true" : "false");
+      b.onclick = function(){
+        moveSeat = (moveSeat === seat) ? null : seat;
+        renderSettings();
+      };
+      seats.appendChild(b);
+    });
+    if(!buckets[g].length){
+      var e = document.createElement("span");
+      e.className = "note";
+      e.textContent = "（沒有人）";
+      seats.appendChild(e);
+    }
+    co.appendChild(seats);
+    map.appendChild(co);
+  };
+  for(var gg = 1; gg <= settings.groupCount; gg++) _loop(gg);
+
+  s.appendChild(map);
+  return s;
+}
+
+function secSkin(){
+  var s = sectionEl("外觀");
+  var grid = document.createElement("div");
+  grid.className = "skins";
+  SKINS.forEach(function(sk){
+    var b = document.createElement("button");
+    b.className = "skin";
+    b.setAttribute("aria-pressed", settings.skin === sk.id ? "true" : "false");
+    b.innerHTML = '<span class="skin-swatch">' +
+      sk.sw.map(function(c){ return '<i style="background:' + c + '"></i>'; }).join("") +
+      '</span><span class="skin-name">' + sk.name + '<em>' + sk.desc + '</em></span>';
+    b.onclick = function(){
+      settings.skin = sk.id;
+      document.documentElement.setAttribute("data-skin", sk.id);
+      saveSettings();
+      renderSettings();
+      renderAll();
+    };
+    grid.appendChild(b);
+  });
+  s.appendChild(grid);
+
+  var sw = document.createElement("div");
+  sw.className = "switch";
+  var lab = document.createElement("span");
+  lab.style.fontSize = "14px"; lab.style.fontWeight = "700";
+  lab.textContent = "音效";
+  var tg = document.createElement("button");
+  tg.className = "toggle";
+  tg.setAttribute("aria-pressed", settings.sound ? "true" : "false");
+  tg.setAttribute("aria-label", "音效開關");
+  tg.onclick = function(){
+    settings.sound = !settings.sound;
+    tg.setAttribute("aria-pressed", settings.sound ? "true" : "false");
+    saveSettings();
+    if(settings.sound) Sound.tone(760, 0.07);
+  };
+  sw.appendChild(lab); sw.appendChild(tg);
+  s.appendChild(sw);
+  return s;
+}
+
+function secData(){
+  var s = sectionEl("資料");
+
+  var info = document.createElement("p");
+  info.className = "note";
+  var dates = Object.keys(records).length;
+  info.textContent = "資料存在這台裝置的瀏覽器裡，自動保留最近 " + KEEP_DAYS +
+                     " 天（目前 " + dates + " 天）。換裝置或清除瀏覽器資料前，請先備份。";
+  s.appendChild(info);
+
+  var ta = document.createElement("textarea");
+  ta.readOnly = false;
+  ta.placeholder = "按「匯出備份」後，這裡會出現一段文字，整段複製起來存好即可。要還原時，把文字貼回這裡再按「從上面還原」。";
+  s.appendChild(ta);
+
+  var row = document.createElement("div");
+  row.className = "inline";
+
+  var bExp = document.createElement("button");
+  bExp.className = "btn"; bExp.textContent = "匯出備份";
+  bExp.onclick = function(){
+    ta.value = JSON.stringify({app:"hwdesk", v:1, settings:settings, records:records});
+    ta.select();
+    toast("已產生備份文字，請整段複製");
+  };
+
+  var bImp = document.createElement("button");
+  bImp.className = "btn"; bImp.textContent = "從上面還原";
+  bImp.onclick = function(){
+    var txt = ta.value.trim();
+    if(!txt){ toast("請先把備份文字貼進上面的框"); return; }
+    var data;
+    try{ data = JSON.parse(txt); }
+    catch(e){ toast("這段文字看起來不是備份檔"); return; }
+    if(!data || data.app !== "hwdesk" || !data.settings){ toast("這段文字看起來不是備份檔"); return; }
+    ask("還原備份", "這會用備份內容取代目前的設定與所有紀錄，確定嗎？", function(){
+      settings = data.settings;
+      records = data.records || {};
+      if(!records[dateKey]) records[dateKey] = {};
+      ensureGroups();
+      saveSettings(); saveRecords(true);
+      document.documentElement.setAttribute("data-skin", settings.skin || "dispatch");
+      view = settings.activeItems.length ? settings.activeItems[0] : OVERVIEW;
+      renderSettings(); renderAll();
+      toast("已還原備份");
+    });
+  };
+
+  row.appendChild(bExp); row.appendChild(bImp);
+  s.appendChild(row);
+
+  var bClear = document.createElement("button");
+  bClear.className = "btn btn-danger";
+  bClear.textContent = "清除今天的點收紀錄";
+  bClear.onclick = function(){
+    ask("清除今日紀錄", "把 " + dateKey + " 所有項目的點收結果全部清空，重新來過？", function(){
+      records[dateKey] = {};
+      saveRecords(true);
+      renderAll();
+      toast("今日紀錄已清空");
+    });
+  };
+  s.appendChild(bClear);
+  return s;
+}
+
+/* ==========================================================
+   7. 綁定與啟動
+   ========================================================== */
+$("btnSettings").onclick = openSettings;
+$("btnCloseSettings").onclick = closeSettings;
+$("btnSaveSettings").onclick = closeSettings;
+$("settingsScrim").onclick = function(e){ if(e.target === $("settingsScrim")) closeSettings(); };
+
+$("btnConfirmNo").onclick = function(){
+  $("confirmScrim").classList.remove("open");
+  confirmCb = null;
+};
+$("btnConfirmYes").onclick = function(){
+  $("confirmScrim").classList.remove("open");
+  if(confirmCb) confirmCb();
+  confirmCb = null;
+};
+
+document.addEventListener("keydown", function(e){
+  if(e.key !== "Escape") return;
+  if($("confirmScrim").classList.contains("open")){ $("confirmScrim").classList.remove("open"); confirmCb = null; }
+  else if($("settingsScrim").classList.contains("open")) closeSettings();
+});
+
+// 跨日偵測：平板放著隔天再打開，自動切到新的一天
+function checkDayRollover(){
+  var now = localDate();
+  if(now !== dateKey){
+    dateKey = now;
+    if(!records[dateKey]) records[dateKey] = {};
+    renderAll();
+    toast("已換日，開始新的一天：" + dateKey);
+  }
+}
+document.addEventListener("visibilitychange", function(){
+  if(!document.hidden) checkDayRollover();
+});
+window.addEventListener("focus", checkDayRollover);
+setInterval(checkDayRollover, 60000);
+
+document.addEventListener("click", function(){ Sound.init(); }, {once:true});
+
+boot();
+renderAll();
+
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 離線註冊失敗不影響使用 */ });
+  });
+}
+</script>
 </body>
 </html>
