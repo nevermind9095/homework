@@ -795,7 +795,7 @@ input[type="number"]{font-family:var(--f-num);}
 <div class="scrim" id="settingsScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-label="設定">
     <div class="sheet-head">
-      <h2>設定</h2>
+      <h2>設定 <span id="verLabel" style="font-family:var(--f-num);font-size:11px;font-weight:500;color:var(--ink-3);letter-spacing:.02em"></span></h2>
       <button class="btn btn-quiet btn-sm" id="btnCloseSettings">關閉</button>
     </div>
     <div class="sheet-body" id="settingsBody"></div>
@@ -825,6 +825,8 @@ input[type="number"]{font-family:var(--f-num);}
 /* ==========================================================
    0. 常數
    ========================================================== */
+var APP_VERSION = "2026.08.22-c";   // 蓋章版。改版時記得同步 sw.js 的 CACHE
+
 var K_SET = "hwdesk.settings.v1";
 var K_REC = "hwdesk.records.v1";
 var KEEP_DAYS = 30;
@@ -1701,6 +1703,7 @@ function esc(s){
    6. 設定
    ========================================================== */
 function openSettings(){
+  $("verLabel").textContent = "版本 " + APP_VERSION;
   moveSeat = null;
   renderSettings();
   $("settingsScrim").classList.add("open");
@@ -2118,7 +2121,17 @@ renderAll();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () { /* 離線註冊失敗不影響使用 */ });
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      reg.update();
+    }).catch(function () { /* 離線註冊失敗不影響使用 */ });
+
+    // 換上新版的快取後自動重新載入一次，避免舊畫面卡住
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
   });
 }
 </script>
