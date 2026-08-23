@@ -168,13 +168,14 @@ dl,dd,dt{margin:0;}
 .docket-meta dd{font-family:var(--f-num); font-size:12px; letter-spacing:.02em;}
 .docket-meta dd.wordy{font-family:var(--f-body);}
 
-/* 抬頭右側的小結案章 */
+/* 抬頭的小結案章：排進按鈕列左邊，往下壓一點做出蓋章感 */
 .head-seal{
-  position:absolute; right:96px; top:12px;
+  position:relative; flex:none;
   display:none; place-items:center;
-  width:64px; height:64px; border-radius:50%;
+  width:58px; height:58px; border-radius:50%;
+  margin:0 2px -16px 0;
   border:3px solid var(--seal-red); color:var(--seal-red);
-  font-family:var(--f-seal); font-size:19px; font-weight:800; letter-spacing:.1em;
+  font-family:var(--f-seal); font-size:17px; font-weight:800; letter-spacing:.08em;
   transform:rotate(-14deg); opacity:.85;
   mix-blend-mode:var(--seal-blend);
   pointer-events:none;
@@ -287,12 +288,15 @@ main > *{flex-shrink:0;}   /* 直向捲動時不要把公司卡片壓扁 */
 .company{
   background:var(--panel);
   border:var(--border-w) solid var(--line);
-  border-left:5px solid var(--co, var(--line-strong));
+  --co:hsl(var(--co-h, 0) 42% 36%);
+  border-left:5px solid var(--co);
   border-radius:var(--r-card);
   box-shadow:var(--shadow);
   overflow:hidden;
 }
-.company.complete{border-color:var(--ok-line); border-left-color:var(--co, var(--ok));}
+.company.complete{border-color:var(--ok-line);}
+:root[data-skin="floor"] .company{--co:hsl(var(--co-h, 0) 58% 58%);}
+:root[data-skin="ledger"] .company{--co:hsl(var(--co-h, 0) 47% 34%);}
 
 .company-head{
   display:flex; align-items:center; gap:10px;
@@ -302,7 +306,7 @@ main > *{flex-shrink:0;}   /* 直向捲動時不要把公司卡片壓扁 */
 }
 .co-dot{
   flex:none; width:10px; height:10px; border-radius:50%;
-  background:var(--co, var(--line-strong));
+  background:var(--co);
 }
 .company-name{
   font-family:var(--f-display); font-size:15px; font-weight:700;
@@ -603,9 +607,6 @@ input[type="number"]{font-family:var(--f-num);}
   font-size:12px; font-weight:700; display:none;
 }
 .seatmap.moving .seatmap-head .target{display:block;}
-.swatches{display:flex; gap:4px; flex:none;}
-.swatch{width:20px; height:20px; border-radius:50%; border:2px solid transparent;}
-.swatch[aria-pressed="true"]{border-color:var(--ink); transform:scale(1.15);}
 .seatmap-seats{display:flex; flex-wrap:wrap; gap:6px; padding:10px;}
 .mini-seat{
   min-width:38px; padding:6px 8px; border-radius:var(--r-seat);
@@ -720,7 +721,7 @@ input[type="number"]{font-family:var(--f-num);}
   .stamp .glyph{width:21px; height:21px; font-size:11px;}
   .skins{grid-template-columns:1fr;}
   .skin-swatch{height:32px;}
-  .head-seal{width:52px; height:52px; font-size:15px; right:84px; top:10px;}
+  .head-seal{width:46px; height:46px; font-size:14px; margin-bottom:-12px;}
   .docket-meta{gap:0 12px; font-size:11px;}
 }
 @media (min-width:760px){
@@ -752,6 +753,7 @@ input[type="number"]{font-family:var(--f-num);}
         </div>
       </div>
       <div class="head-actions">
+        <div class="head-seal" id="headSeal">結案</div>
         <a class="btn btn-quiet" id="btnHelp" href="manual.html"
            target="_blank" rel="noopener">說明</a>
         <button class="btn btn-quiet" id="btnSettings">設定</button>
@@ -764,7 +766,6 @@ input[type="number"]{font-family:var(--f-num);}
       <div><dt>開始收件</dt><dd id="mStart">—</dd></div>
       <div><dt>結案</dt><dd id="mClosed">—</dd></div>
     </dl>
-    <div class="head-seal" id="headSeal">結案</div>
   </header>
 
   <nav class="tabs" id="tabs" role="tablist"></nav>
@@ -833,7 +834,7 @@ input[type="number"]{font-family:var(--f-num);}
 /* ==========================================================
    0. 常數
    ========================================================== */
-var APP_VERSION = "2026.08.22-e";   // 蓋章版。改版時記得同步 sw.js 的 CACHE
+var APP_VERSION = "2026.08.23-f";   // 蓋章版。改版時記得同步 sw.js 的 CACHE
 
 var K_SET = "hwdesk.settings.v1";
 var K_REC = "hwdesk.records.v1";
@@ -855,8 +856,6 @@ var SKINS = [
   {id:"floor",    name:"交易大廳",   desc:"深色 · 盤面", sw:["#141c24","#2dd4a7","#f2b53a","#ff6274"]}
 ];
 
-var CO_COLORS = ["#8c6239","#2f6b3a","#1f4e79","#8c2f26","#6a4a7d","#0f6f74"];
-
 var OVERVIEW = "__overview__";
 var STREAK_GOAL = 10;
 
@@ -872,7 +871,6 @@ var settings = {
   totalStudents:30,
   groupCount:6,
   groupNames:{},
-  groupColors:{},
   clerk:"作業小精靈",
   items:[],
   activeItems:[],
@@ -1109,16 +1107,32 @@ function seedDefaults(){
   settings.activeItems = [settings.items[0].id, settings.items[2].id];
 }
 
+// 依座號順序平均切成 gc 段，除不盡的餘數平攤給前面幾家，不會留下空公司
+function evenPlan(){
+  var total = settings.totalStudents, gc = Math.max(1, settings.groupCount);
+  var base = Math.floor(total / gc), extra = total % gc;
+  var plan = {}, seat = 1;
+  for(var g = 1; g <= gc; g++){
+    var n = base + (g <= extra ? 1 : 0);
+    for(var k = 0; k < n; k++) plan[seat++] = g;
+  }
+  return plan;
+}
+
 function ensureGroups(){
   if(!settings.studentGroups) settings.studentGroups = {};
-  var total = settings.totalStudents, gc = settings.groupCount;
-  var per = Math.ceil(total / gc);
-  for(var i = 1; i <= total; i++){
+  var plan = evenPlan();
+  for(var i = 1; i <= settings.totalStudents; i++){
     var g = parseInt(settings.studentGroups[i], 10);
-    if(!g || g < 1 || g > gc){
-      settings.studentGroups[i] = Math.min(Math.ceil(i / per), gc);
+    if(!g || g < 1 || g > settings.groupCount){
+      settings.studentGroups[i] = plan[i] || 1;
     }
   }
+}
+
+function redistribute(){
+  settings.studentGroups = evenPlan();
+  saveSettings();
 }
 
 function boot(){
@@ -1133,7 +1147,6 @@ function boot(){
   if(!settings.items) settings.items = [];
   if(!settings.activeItems) settings.activeItems = [];
   if(!settings.groupNames) settings.groupNames = {};
-  if(!settings.groupColors) settings.groupColors = {};
   if(!settings.clerk) settings.clerk = "作業小精靈";
   if(settings.effects === undefined) settings.effects = true;
   if(SKINS.map(function(s){ return s.id; }).indexOf(settings.skin) === -1) settings.skin = "ledger";
@@ -1201,7 +1214,12 @@ function tally(itemId){
 }
 
 function groupName(g){ return settings.groupNames[g] || ("第 " + g + " 公司"); }
-function groupColor(g){ return settings.groupColors[g] || CO_COLORS[(g-1) % CO_COLORS.length]; }
+
+// 色相沿著色環平均分佈，公司幾家就切幾份，永遠不會有兩家撞色
+function groupHue(g){
+  var gc = Math.max(1, settings.groupCount);
+  return Math.round((18 + (g - 1) * 360 / gc) % 360);
+}
 function seatTilt(seat){ return (((seat * 37) % 15) - 7) + "deg"; }
 
 /* ==========================================================
@@ -1313,7 +1331,7 @@ function bucketSeats(){
 function companyCard(g, seats){
   var sec = document.createElement("section");
   sec.className = "company";
-  sec.style.setProperty("--co", groupColor(g));
+  sec.style.setProperty("--co-h", groupHue(g));
 
   var ok = 0, due = 0;
   seats.forEach(function(seat){
@@ -1872,7 +1890,7 @@ function secSeatmap(){
   var s = sectionEl("公司與座位");
   var note = document.createElement("p");
   note.className = "note";
-  note.textContent = "公司名稱可自訂，右邊圓點選代表色。點一個座號選起來，再點另一家公司的「調到這裡」就換組。";
+  note.textContent = "公司名稱可自訂，顏色會依公司數自動分配。點一個座號選起來，再點另一家公司的「調到這裡」就換組。";
   s.appendChild(note);
 
   var map = document.createElement("div");
@@ -1905,23 +1923,6 @@ function secSeatmap(){
       saveSettings();
     };
     head.appendChild(nameInput);
-
-    var sw = document.createElement("div");
-    sw.className = "swatches";
-    CO_COLORS.forEach(function(c){
-      var b = document.createElement("button");
-      b.className = "swatch";
-      b.style.background = c;
-      b.setAttribute("aria-label", "代表色");
-      b.setAttribute("aria-pressed", groupColor(g) === c ? "true" : "false");
-      b.onclick = function(){
-        settings.groupColors[g] = c;
-        saveSettings();
-        renderSettings();
-      };
-      sw.appendChild(b);
-    });
-    head.appendChild(sw);
 
     var target = document.createElement("button");
     target.className = "target";
@@ -1962,6 +1963,25 @@ function secSeatmap(){
   for(var g = 1; g <= settings.groupCount; g++) build(g);
 
   s.appendChild(map);
+
+  var redo = document.createElement("button");
+  redo.className = "btn";
+  redo.textContent = "重新平均分配座號";
+  redo.onclick = function(){
+    var gc = settings.groupCount, total = settings.totalStudents;
+    var base = Math.floor(total / gc), extra = total % gc;
+    var desc = extra ? ("前 " + extra + " 家各 " + (base+1) + " 人，其餘各 " + base + " 人")
+                     : ("每家各 " + base + " 人");
+    ask("重新平均分配", "把 " + total + " 位同學依座號順序重新分進 " + gc +
+        " 家公司（" + desc + "）。目前的調動會被覆蓋，確定嗎？", function(){
+      redistribute();
+      moveSeat = null;
+      renderSettings();
+      toast("已重新平均分配");
+    });
+  };
+  s.appendChild(redo);
+
   return s;
 }
 
