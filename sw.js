@@ -6,11 +6,12 @@
    策略：
    - HTML（開啟網頁本身）走「網路優先」：有網路一定拿最新版，
      沒網路才退回快取。避免舊版被卡在快取裡出不來。
-   - 圖示、manifest 走「快取優先」：這些幾乎不變，開得快。
+   - 圖示、manifest、說明書走「快取優先」：這些幾乎不變，開得快。
 */
-const CACHE = 'hwdesk-2026.08.22-c';
+const CACHE = 'hwdesk-2026.08.22-e';
 
-const ASSETS = [
+/* 一定要存在的檔案。少一個，整個離線功能就裝不起來。 */
+const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
@@ -19,9 +20,20 @@ const ASSETS = [
   './apple-touch-icon.png'
 ];
 
+/* 有就快取、沒有也不影響的檔案（說明書還沒上傳時不會讓安裝失敗）。 */
+const OPTIONAL = [
+  './manual.html',
+  './manual.pdf'
+];
+
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then((c) =>
+      c.addAll(CORE).then(() =>
+        // 逐個嘗試，失敗就跳過
+        Promise.all(OPTIONAL.map((u) => c.add(u).catch(() => null)))
+      )
+    ).then(() => self.skipWaiting())
   );
 });
 
@@ -49,10 +61,17 @@ self.addEventListener('fetch', (e) => {
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
+          const url = new URL(req.url);
+          // 說明書存自己那一份，主程式一律存成 index.html
+          const key = url.pathname.endsWith('manual.html') ? './manual.html' : './index.html';
+          caches.open(CACHE).then((c) => c.put(key, copy));
           return res;
         })
-        .catch(() => caches.match('./index.html').then((hit) => hit || caches.match('./')))
+        .catch(() => {
+          const url = new URL(req.url);
+          if (url.pathname.endsWith('manual.html')) return caches.match('./manual.html');
+          return caches.match('./index.html').then((hit) => hit || caches.match('./'));
+        })
     );
     return;
   }
